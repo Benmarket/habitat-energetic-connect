@@ -3063,6 +3063,10 @@ export type Database = {
         Args: { p_end: string; p_simulator_id: string; p_start: string }
         Returns: Json
       }
+      get_solar_funnel_stats: {
+        Args: { p_end: string; p_start: string }
+        Returns: Json
+      }
       get_solar_simulations: {
         Args: { p_offset?: number; p_reference?: string; p_search?: string }
         Returns: Json

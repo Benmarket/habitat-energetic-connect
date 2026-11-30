@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { ArrowLeft, ArrowRight, Search, Eye, Loader2, Download, FileSpreadsheet, FileText, Archive, X } from 'lucide-react';
 import { prepareSolarExport, deliverSolarExport, type SolarSimulationRow, type SolarExportFormat, type PreparedSolarExport } from '@/lib/solar-simulation-export';
 
+import SolarFunnelStats from '@/components/admin/SolarFunnelStats';
 type RecordRow = SolarSimulationRow;
 const SolarArchivedReport = lazy(() => import('@/components/SolarArchivedReport'));
 const FIELD_LABELS: Record<string, string> = { postalCode: 'Code postal', city: 'Ville', housing: 'Logement', surface: 'Surface (m²)', ownership: 'Propriétaire', orientation: 'Orientation', roofType: 'Toiture', equipments: 'Équipements', monthlyBill: 'Facture mensuelle (€)', householdSize: 'Personnes au foyer', projectHorizon: 'Délai', hasQuote: 'Devis reçu', batteryInterest: 'Intérêt batterie' };
@@ -77,6 +78,7 @@ export default function AdminSolarSimulations() {
     <main className="container mx-auto px-4 py-8 max-w-6xl">
       <Button asChild variant="ghost"><Link to="/administration"><ArrowLeft className="w-4 h-4 mr-2" />Administration</Link></Button>
       <h1 className="text-2xl font-bold mt-4 mb-6">Simulations utilisateurs</h1>
+      <SolarFunnelStats />
       <form className="flex gap-2 mb-6" onSubmit={e => { e.preventDefault(); setOffset(0); setQuery(search.trim()); setSelected(new Set()); }}><Input aria-label="Code simulation ou nom" placeholder="Code simulation, nom ou email" value={search} onChange={e => setSearch(e.target.value)} /><Button type="submit" aria-label="Rechercher"><Search className="w-4 h-4" /></Button></form>
       {error && <p role="alert" className="text-destructive mb-4">{error}</p>}
       {loading ? <Loader2 className="animate-spin" /> : <><div className="flex flex-wrap items-center justify-between gap-3 mb-3"><p className="text-muted-foreground text-sm">{total} simulation(s){selected.size > 0 && ` · ${selected.size} sélectionnée(s)`}</p><div className="flex flex-wrap items-center gap-2">{selected.size > 0 && <Button variant="ghost" size="icon" aria-label="Effacer la sélection" title="Effacer la sélection" disabled={exporting} onClick={() => setSelected(new Set())}><X className="w-4 h-4" /></Button>}<ExportMenu label="Exporter la sélection" disabled={!selected.size || exporting} multiple={selected.size > 1} onExport={format => exportRecords([...selected], format)} /></div></div><div className="overflow-x-auto border rounded-lg"><Table><TableHeader><TableRow><TableHead className="w-10"><Checkbox aria-label="Sélectionner toute la page" checked={allPageSelected ? true : somePageSelected ? 'indeterminate' : false} disabled={exporting || !rows.length} onCheckedChange={checked => togglePage(checked === true)} /></TableHead><TableHead>Code simulation</TableHead><TableHead>Date</TableHead><TableHead>Client</TableHead><TableHead>Localisation</TableHead><TableHead>Facture actuelle</TableHead><TableHead>Résultat recommandé</TableHead><TableHead>Lead</TableHead><TableHead>Compte rendu / Export</TableHead></TableRow></TableHeader><TableBody>
