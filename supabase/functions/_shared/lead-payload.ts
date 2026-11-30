@@ -51,8 +51,9 @@ export function buildLeadPayload(lead: Lead, sim: Sim, vendorKey: string, countr
   const source = leadSourceLabel(lead, sim);
   const consent = (lead.consent ?? {}) as Record<string, unknown>;
   const guess = estimateRegion({ postal_code: lead.postal_code, phone: lead.phone, region_context: a.region_context, countries });
-  const observation = [`Source : ${source}`, `Produit : ${produit}`, s(a.page_path) && `Page : ${s(a.page_path)}`, sim?.reference && `Simulation : ${sim.reference}`, s(lead.city) && `Ville : ${s(lead.city)}`, guess && `Région : ${guess.region} (d'après ${guess.via})`].filter(Boolean).join(' - ');
-  const payload: Record<string, string> = { vendor_key: vendorKey, source: 'SITEPRIME', produit, utm_content: produit, observation };
+  const leadType = sim || (s(a.page_path) ?? '').startsWith('/simulateurs') ? 'SIMULATEUR' : 'FORMULAIRE';
+  const observation = [`Type : ${leadType}`, `Source : ${source}`, `Produit : ${produit}`, s(a.page_path) && `Page : ${s(a.page_path)}`, sim?.reference && `Simulation : ${sim.reference}`, s(lead.city) && `Ville : ${s(lead.city)}`, guess && `Région : ${guess.region} (d'après ${guess.via})`].filter(Boolean).join(' - ');
+  const payload: Record<string, string> = { vendor_key: vendorKey, source: 'SITEPRIME', type_lead: leadType, produit, utm_content: produit, observation };
   const put = (k: string, v: unknown) => { const x = s(v); if (x) payload[k] = x; };
   put('nom', [lead.first_name, lead.last_name].filter(Boolean).join(' '));
   put('email', lead.email); put('telephone', phoneE164(lead.phone)); put('code_postal', lead.postal_code);
