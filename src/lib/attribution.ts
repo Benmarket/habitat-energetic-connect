@@ -20,6 +20,8 @@ export type Attribution = {
   landing_url: string | null;
   current_url: string | null;
   gclid: string | null;
+  gbraid?: string | null;
+  wbraid?: string | null;
   fbclid: string | null;
   /** Région du contexte de page au moment de la soumission (fr, corse, reunion…) */
   region_context: string | null;
@@ -155,9 +157,11 @@ export function captureAttribution(): Attribution {
     const utm_content = params.get("utm_content");
     const utm_term = params.get("utm_term");
     const gclid = params.get("gclid");
+    const gbraid = params.get("gbraid");
+    const wbraid = params.get("wbraid");
     const fbclid = params.get("fbclid");
     const referrer_url = document.referrer || null;
-    const hasNewCampaign = !!(utm_source || utm_medium || utm_campaign || gclid || fbclid);
+    const hasNewCampaign = !!(utm_source || utm_medium || utm_campaign || gclid || gbraid || wbraid || fbclid);
 
     let stored: Attribution | null = null;
     try {
@@ -179,6 +183,8 @@ export function captureAttribution(): Attribution {
         landing_url: window.location.href,
         current_url: window.location.href,
         gclid,
+        gbraid,
+        wbraid,
         fbclid,
         region_context: getRegionContext(),
       };
