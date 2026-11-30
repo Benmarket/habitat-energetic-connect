@@ -3079,6 +3079,7 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      enqueue_lead_dispatches: { Args: { p_ids: string[] }; Returns: number }
       expire_stale_agent_requests: { Args: never; Returns: undefined }
       forum_public_read_enabled: { Args: never; Returns: boolean }
       get_admin_form_submission_stats: { Args: never; Returns: Json }
@@ -3107,6 +3108,10 @@ export type Database = {
       }
       get_article_email_stats: {
         Args: { p_offset?: number; p_post_id: string }
+        Returns: Json
+      }
+      get_lead_dispatch_candidates: {
+        Args: { p_limit?: number }
         Returns: Json
       }
       get_lead_dispatches: { Args: { p_limit?: number }; Returns: Json }

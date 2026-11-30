@@ -71,6 +71,13 @@
       "when": 1796041438221,
       "tag": "0009_lead_dispatch_n8n",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796042499448,
+      "tag": "0010_lead_dispatch_manual_send",
+      "breakpoints": true
     }
   ]
 }

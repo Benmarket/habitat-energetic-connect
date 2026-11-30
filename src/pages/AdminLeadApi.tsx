@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { LeadDispatchPicker } from "@/components/admin/LeadDispatchPicker";
 import { ArrowLeft, Send, ShieldCheck, Webhook, RotateCw } from "lucide-react";
 
 type Row = { id: string; status: string; attempts: number; last_error: string | null; response_status: number | null; source_label: string | null; produit: string | null; sent_at: string | null; created_at: string; nom: string; email: string | null; phone: string | null; postal_code: string | null };
@@ -47,6 +48,7 @@ export default function AdminLeadApi() {
           <Card><CardHeader><Send className="h-6 w-6 text-primary" /><CardTitle className="text-lg">Bilan</CardTitle><CardDescription>Échecs relancés automatiquement chaque heure (6 essais max).</CardDescription></CardHeader>
             <CardContent className="flex flex-wrap gap-2 text-sm">{["sent", "failed", "pending"].map(k => <Badge key={k} variant={k === "failed" ? "destructive" : "outline"}>{LABEL[k]} : {st[k] ?? 0}</Badge>)}</CardContent></Card>
         </div>
+        <LeadDispatchPicker />
         <Card>
           <CardHeader><CardTitle className="text-lg">Historique des envois</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">

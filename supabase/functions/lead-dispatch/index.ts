@@ -6,7 +6,7 @@ Deno.serve(async () => {
   const url = Deno.env.get('SUPABASE_URL'); const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'); const vendorKey = Deno.env.get('N8N_VENDOR_KEY');
   if (!url || !key || !vendorKey) return new Response('unavailable', { status: 503 });
   const db = createClient(url, key, { auth: { persistSession: false } });
-  const { data: rows } = await db.from('lead_dispatches').select('id, lead_id, attempts').in('status', ['pending', 'failed']).lt('attempts', 6).order('created_at').limit(20);
+  const { data: rows } = await db.from('lead_dispatches').select('id, lead_id, attempts').in('status', ['pending', 'failed']).lt('attempts', 6).order('created_at').limit(100);
   let sent = 0;
   for (const row of rows ?? []) {
     const { data: claimed } = await db.from('lead_dispatches').update({ status: 'sending', updated_at: new Date().toISOString() }).eq('id', row.id).in('status', ['pending', 'failed']).select('id');

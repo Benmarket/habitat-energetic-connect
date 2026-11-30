@@ -1,0 +1,117 @@
+import { useMemo, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Send, Eye } from "lucide-react";
+import { buildLeadPayload } from "../../../supabase/functions/_shared/lead-payload";
+
+type Candidate = {
+  id: string; first_name: string | null; last_name: string | null; email: string | null; phone: string | null; postal_code: string | null; city: string | null;
+  needs: string[] | null; attribution: Record<string, unknown> | null; consent: Record<string, unknown> | null; created_at: string;
+  sim: { reference?: string; snapshot?: { inputs?: Record<string, unknown>; optimal?: Record<string, unknown> } } | null;
+  dispatch_status: string | null; last_error: string | null; response_status: number | null; sent_at: string | null;
+};
+const STATUS: Record<string, string> = { sent: "Envoyé", failed: "En échec", pending: "En attente", sending: "En cours" };
+const FILTERS = [["all", "Tous"], ["form", "Formulaires"], ["sim", "Simulateur"], ["unsent", "Non envoyés"]] as const;
+type Filter = typeof FILTERS[number][0];
+
+export function LeadDispatchPicker() {
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<Candidate | null>(null);
+
+  const q = useQuery({
+    queryKey: ["lead-dispatch-candidates"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_lead_dispatch_candidates" as never, { p_limit: 300 } as never);
+      if (error) throw error;
+      return (data ?? []) as unknown as Candidate[];
+    },
+  });
+  const rows = useMemo(() => (q.data ?? []).filter(r =>
+    filter === "all" ? true : filter === "sim" ? !!r.sim : filter === "form" ? !r.sim : r.dispatch_status !== "sent"), [q.data, filter]);
+
+  const send = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { data, error } = await supabase.rpc("enqueue_lead_dispatches" as never, { p_ids: ids } as never);
+      if (error) throw error;
+      return data as unknown as number;
+    },
+    onSuccess: n => {
+      toast({ title: `${n} prospect(s) en cours d'envoi`, description: "Le statut se met à jour dans quelques secondes." });
+      setSelected(new Set()); setOpen(null);
+      const refresh = () => { qc.invalidateQueries({ queryKey: ["lead-dispatch-candidates"] }); qc.invalidateQueries({ queryKey: ["lead-dispatches"] }); };
+      setTimeout(refresh, 4000); setTimeout(refresh, 12000);
+    },
+    onError: () => toast({ title: "Envoi impossible", description: "Accès super-admin requis ou trop de prospects sélectionnés (200 max).", variant: "destructive" }),
+  });
+
+  const toggle = (id: string) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const allChecked = rows.length > 0 && rows.every(r => selected.has(r.id));
+  const preview = open ? buildLeadPayload(open, open.sim, "•••• (clé chiffrée)") : null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Envoyer des prospects manuellement</CardTitle>
+        <CardDescription>Choisissez un formulaire ou une simulation, ouvrez-le pour voir ce qui part vers n8n, puis envoyez-le seul ou en groupe.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {FILTERS.map(([k, l]) => <Button key={k} size="sm" variant={filter === k ? "default" : "outline"} onClick={() => setFilter(k)}>{l}</Button>)}
+          <Button size="sm" className="ml-auto" disabled={!selected.size || send.isPending} onClick={() => send.mutate([...selected])}>
+            <Send className="h-4 w-4 mr-2" />Envoyer la sélection ({selected.size})
+          </Button>
+        </div>
+        <div className="overflow-x-auto max-h-[480px] overflow-y-auto border rounded-md">
+          {q.isLoading ? <p className="p-3 text-sm text-muted-foreground">Chargement…</p> : q.error ? <p className="p-3 text-sm text-destructive">Liste indisponible (accès super-admin requis).</p> : !rows.length ? <p className="p-3 text-sm text-muted-foreground">Aucun prospect dans ce filtre.</p> : (
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 bg-background"><tr className="text-left text-muted-foreground border-b">
+                <th className="p-2"><Checkbox aria-label="Tout sélectionner" checked={allChecked} onCheckedChange={() => setSelected(allChecked ? new Set() : new Set(rows.map(r => r.id)))} /></th>
+                <th className="p-2">Date</th><th className="p-2">Prospect</th><th className="p-2">Type</th><th className="p-2">Statut n8n</th><th className="p-2" />
+              </tr></thead>
+              <tbody>{rows.map(r => (
+                <tr key={r.id} className="border-b">
+                  <td className="p-2"><Checkbox aria-label={`Sélectionner ${r.email ?? r.phone}`} checked={selected.has(r.id)} onCheckedChange={() => toggle(r.id)} /></td>
+                  <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td>
+                  <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<div className="text-xs text-muted-foreground">{[r.email, r.phone, r.postal_code].filter(Boolean).join(" · ")}</div></td>
+                  <td className="p-2">{r.sim ? <Badge variant="outline">Simulateur</Badge> : <Badge variant="outline">Formulaire</Badge>}</td>
+                  <td className="p-2">{r.dispatch_status ? <Badge variant={r.dispatch_status === "failed" ? "destructive" : r.dispatch_status === "sent" ? "default" : "secondary"}>{STATUS[r.dispatch_status] ?? r.dispatch_status}</Badge> : <span className="text-xs text-muted-foreground">Jamais envoyé</span>}</td>
+                  <td className="p-2"><Button size="sm" variant="ghost" onClick={() => setOpen(r)}><Eye className="h-4 w-4 mr-1" />Ouvrir</Button></td>
+                </tr>))}</tbody>
+            </table>)}
+        </div>
+      </CardContent>
+
+      <Dialog open={!!open} onOpenChange={o => !o && setOpen(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          {open && preview && <>
+            <DialogHeader>
+              <DialogTitle>{[open.first_name, open.last_name].filter(Boolean).join(" ") || open.email || "Prospect"}</DialogTitle>
+              <DialogDescription>{preview.source} · {preview.produit} · reçu le {new Date(open.created_at).toLocaleString("fr-FR")}</DialogDescription>
+            </DialogHeader>
+            {open.last_error && <p className="text-sm text-destructive">Dernier refus n8n{open.response_status ? ` (code ${open.response_status})` : ""} : {open.last_error}</p>}
+            {open.dispatch_status === "sent" && open.sent_at && <p className="text-sm text-muted-foreground">Déjà envoyé le {new Date(open.sent_at).toLocaleString("fr-FR")}.</p>}
+            <div>
+              <p className="text-sm font-medium mb-2">Données envoyées à n8n</p>
+              <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
+                {Object.entries(preview.payload).map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{v}</dd></div>)}
+              </dl>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setOpen(null)}>Fermer</Button>
+              <Button disabled={send.isPending || open.dispatch_status === "sending"} onClick={() => send.mutate([open.id])}><Send className="h-4 w-4 mr-2" />{open.dispatch_status === "sent" ? "Renvoyer" : "Envoyer"}</Button>
+            </DialogFooter>
+          </>}
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}
