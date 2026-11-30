@@ -1,3 +1,4 @@
+import { estimateRegion, leadSourceLabel, phoneDisplay } from "../../../supabase/functions/_shared/lead-payload";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -195,7 +196,7 @@ function extractContact(data: any): { email: string | null; phone: string | null
 
 function normalizeKey(email: string | null, phone: string | null): string | null {
   if (email) return `e:${email}`;
-  if (phone) return `p:${phone.replace(/\D/g, "")}`;
+  if (phone) return `p:${phone.replace(/\D/g, "").slice(-9)}`;
   return null;
 }
 
@@ -217,10 +218,11 @@ export default function AllLeadsPanel() {
   const { data, isLoading } = useQuery({
     queryKey: ["all-leads-unified"],
     queryFn: async () => {
-      const [forms, subs, news] = await Promise.all([
+      const [forms, subs, news, direct] = await Promise.all([
         supabase.from("form_configurations").select("id, name, form_identifier"),
         supabase.rpc("get_admin_form_submissions").order("submitted_at", { ascending: false }).limit(2000),
         supabase.from("newsletter_subscribers").select("id, email, source, subscribed_at, created_at, attribution, consent").order("subscribed_at", { ascending: false }).limit(2000),
+        supabase.rpc("get_lead_dispatch_candidates" as never, { p_limit: 1000 } as never),
       ]);
       if (forms.error) throw forms.error;
       if (subs.error) throw subs.error;
@@ -239,7 +241,7 @@ export default function AllLeadsPanel() {
           formIdentifier: form?.form_identifier || "—",
           submittedAt: s.submitted_at,
           email: c.email,
-          phone: c.phone,
+          phone: c.phone ? phoneDisplay(c.phone) : null,
           name: c.name,
           postalCode: postal,
           region:
@@ -274,6 +276,32 @@ export default function AllLeadsPanel() {
           });
         });
       }
+
+      // Some forms only write to the leads table: add those leads so every prospect is listed once.
+      const subKeys = (subs.data || []).map((s: any) => ({ email: extractContact(s.data).email?.toLowerCase(), at: new Date(s.submitted_at).getTime() }));
+      const NAME_TO_CODE: Record<string, string> = { "France métropolitaine": "metropole", Corse: "corse", Guadeloupe: "guadeloupe", Martinique: "martinique", Guyane: "guyane", "La Réunion": "reunion", Mayotte: "mayotte" };
+      ((direct.data as unknown as any[]) || []).forEach((l: any) => {
+        const at = new Date(l.created_at).getTime();
+        const email = l.email ? String(l.email).toLowerCase().trim() : null;
+        if (l.sim || subKeys.some(k => k.email && k.email === email && Math.abs(k.at - at) < 15 * 60 * 1000)) return;
+        const cpOk = /^\d{5}$/.test(l.postal_code ?? "") && !/^0{2}/.test(l.postal_code);
+        const guess = estimateRegion({ postal_code: l.postal_code, phone: l.phone, region_context: l.attribution?.region_context, countries: l.countries });
+        leads.push({
+          id: `lead_${l.id}`,
+          formId: null,
+          formName: leadSourceLabel(l, null),
+          formIdentifier: "lead",
+          submittedAt: l.created_at,
+          email,
+          phone: phoneDisplay(l.phone) || null,
+          name: [l.first_name, l.last_name].filter(Boolean).join(" ") || null,
+          postalCode: cpOk ? l.postal_code : null,
+          region: cpOk ? detectRegion(l.postal_code) : (guess && REGION_META[NAME_TO_CODE[guess.region]]) || REGION_META.inconnu,
+          data: { prenom: l.first_name, nom: l.last_name, email: l.email, telephone: phoneDisplay(l.phone), code_postal: l.postal_code, ville: l.city, projets: (l.needs || []).join(", "), page: l.attribution?.page_path },
+          attribution: l.attribution || null,
+          consent: l.consent || null,
+        });
+      });
 
       leads.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
       return leads;

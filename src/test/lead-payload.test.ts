@@ -4,7 +4,7 @@ import { buildLeadPayload, leadProduit } from '../../supabase/functions/_shared/
 describe('lead payload for n8n', () => {
   it('maps fields and marks source SITEPRIME', () => {
     const { payload } = buildLeadPayload({ first_name: 'Julie', last_name: 'Martin', email: 'j@x.fr', phone: '0600000000', postal_code: '20000', attribution: { utm_campaign: 'c', gclid: 'g' }, consent: { cookies: 'accepted' } }, null, 'K');
-    expect(payload).toMatchObject({ vendor_key: 'K', source: 'SITEPRIME', nom: 'Julie Martin', telephone: '0600000000', code_postal: '20000', gclid: 'g', utm_campaign: 'c', consentement_pub: 'granted', cookies: 'yes' });
+    expect(payload).toMatchObject({ vendor_key: 'K', source: 'SITEPRIME', nom: 'Julie Martin', telephone: '+33600000000', code_postal: '20000', gclid: 'g', utm_campaign: 'c', consentement_pub: 'granted', cookies: 'yes' });
   });
   it('names the product', () => {
     expect(leadProduit({}, { snapshot: { inputs: { batteryInterest: 'oui' } } })).toBe('Solaire + batterie');
@@ -32,4 +32,16 @@ describe('region estimate when postal code is fake', () => {
     expect(estimateRegion({ postal_code: '9751', countries: ['GF'] })?.region).toBe('Guyane');
     expect(estimateRegion({ postal_code: '00000' })).toBeNull();
   });
+});
+
+import { phoneE164, phoneDisplay } from '../../supabase/functions/_shared/lead-payload';
+describe('phone with dialing code', () => {
+  it('adds the territory code', () => {
+    expect(phoneE164('0694233963')).toBe('+594694233963');
+    expect(phoneE164('06 96 12 34 56')).toBe('+596696123456');
+    expect(phoneE164('0692000000')).toBe('+262692000000');
+    expect(phoneE164('0612345678')).toBe('+33612345678');
+    expect(phoneE164('+594694000009')).toBe('+594694000009');
+  });
+  it('displays readably', () => expect(phoneDisplay('0694233963')).toBe('+594 694 23 39 63'));
 });

@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Send, Eye, Pencil } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buildLeadPayload, estimateRegion } from "../../../supabase/functions/_shared/lead-payload";
+import { buildLeadPayload, estimateRegion, phoneDisplay } from "../../../supabase/functions/_shared/lead-payload";
 
 type Candidate = {
   id: string; first_name: string | null; last_name: string | null; email: string | null; phone: string | null; postal_code: string | null; city: string | null;
@@ -46,7 +46,7 @@ export function DupBadge({ n }: { n?: number }) {
 
 function LeadFullInfo({ r }: { r: Candidate }) {
   const groups: [string, [string, unknown][]][] = [
-    ["Fiche", [["Prénom", r.first_name], ["Nom", r.last_name], ["Email", r.email], ["Téléphone", r.phone], ["Adresse", r.address], ["Code postal", r.postal_code], ["Ville", r.city],
+    ["Fiche", [["Prénom", r.first_name], ["Nom", r.last_name], ["Email", r.email], ["Téléphone", phoneDisplay(r.phone)], ["Adresse", r.address], ["Code postal", r.postal_code], ["Ville", r.city],
       ["Logement", r.property_type], ["Propriétaire", r.is_owner], ["Projets", r.needs?.join(", ")], ["Statut", r.lead_status], ["Notes", r.notes],
       ["Reçu le", new Date(r.created_at).toLocaleString("fr-FR")], ["Fois en base (email ou tél.)", r.dup_count], ["Région estimée", (() => { const g = guessOf(r); return g ? `${g.region} (d'après ${g.via})` : "Inconnue"; })()], ["Connexions depuis", r.countries?.join(", ")]]],
     ["Origine et campagne", Object.entries(r.attribution ?? {}).map(([k, v]) => [LABELS[k] ?? k, v])],
@@ -66,17 +66,53 @@ function LeadFullInfo({ r }: { r: Candidate }) {
   );
 }
 
-export function LeadDispatchPicker() {
+type FormSub = { form_name: string; form_identifier: string; submitted_at: string; data: Record<string, unknown>; status: string } | null;
+function FormSubmissionDialog({ lead, onClose }: { lead: Candidate | null; onClose: () => void }) {
+  const q = useQuery({
+    queryKey: ["lead-form-submission", lead?.id],
+    enabled: !!lead,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_lead_form_submission" as never, { p_lead_id: lead!.id } as never);
+      if (error) throw error;
+      return data as unknown as FormSub;
+    },
+  });
+  return (
+    <Dialog open={!!lead} onOpenChange={o => !o && onClose()}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        {lead && <>
+          <DialogHeader>
+            <DialogTitle>{lead.sim ? "Simulation solaire" : "Formulaire de contact"}{q.data ? ` · ${q.data.form_name}` : ""}</DialogTitle>
+            <DialogDescription>Ce que le prospect a envoyé{q.data ? ` le ${new Date(q.data.submitted_at).toLocaleString("fr-FR")}` : ""}.</DialogDescription>
+          </DialogHeader>
+          {q.isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : q.error ? <p className="text-sm text-destructive">Formulaire indisponible.</p> : q.data ? (
+            <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
+              {Object.entries(q.data.data).filter(([k, v]) => !k.startsWith("_") && val(v) !== null).map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{/phone|tel/i.test(k) ? phoneDisplay(String(v)) : val(v)}</dd></div>)}
+            </dl>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">Ce formulaire n'a pas été archivé à part : voici ce que le prospect a saisi, tel qu'enregistré.</p>
+              <LeadFullInfo r={lead} />
+            </>
+          )}
+        </>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function LeadDispatchPicker({ title = "Envoyer des prospects manuellement", description = "Choisissez un formulaire ou une simulation, ouvrez-le pour voir ce qui part vers n8n, puis envoyez-le seul ou en groupe." }: { title?: string; description?: string } = {}) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Candidate | null>(null);
   const [edit, setEdit] = useState<Candidate | null>(null);
+  const [formOf, setFormOf] = useState<Candidate | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const startEdit = (r: Candidate) => {
     setOpen(null); setEdit(r);
-    setForm({ first_name: r.first_name ?? "", last_name: r.last_name ?? "", email: r.email ?? "", phone: r.phone ?? "", postal_code: r.postal_code ?? "", city: r.city ?? "", needs: (r.needs ?? []).join(", ") });
+    setForm({ first_name: r.first_name ?? "", last_name: r.last_name ?? "", email: r.email ?? "", phone: phoneDisplay(r.phone) || "", postal_code: r.postal_code ?? "", city: r.city ?? "", needs: (r.needs ?? []).join(", ") });
   };
   const copy = useMutation({
     mutationFn: async () => {
@@ -125,8 +161,8 @@ export function LeadDispatchPicker() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Envoyer des prospects manuellement</CardTitle>
-        <CardDescription>Choisissez un formulaire ou une simulation, ouvrez-le pour voir ce qui part vers n8n, puis envoyez-le seul ou en groupe.</CardDescription>
+        <CardTitle className="text-lg">{title}{q.data ? ` (${q.data.length})` : ""}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -146,8 +182,8 @@ export function LeadDispatchPicker() {
                 <tr key={r.id} className="border-b">
                   <td className="p-2"><Checkbox aria-label={`Sélectionner ${r.email ?? r.phone}`} checked={selected.has(r.id)} onCheckedChange={() => toggle(r.id)} /></td>
                   <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td>
-                  <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<DupBadge n={r.dup_count} /><div className="text-xs text-muted-foreground">{[r.email, r.phone, r.postal_code].filter(Boolean).join(" · ")}</div><RegionLine r={r} /></td>
-                  <td className="p-2">{r.sim ? <Badge variant="outline">Simulateur</Badge> : <Badge variant="outline">Formulaire</Badge>}{r.attribution?.copied_from ? <Badge variant="secondary" className="ml-1">Copie corrigée</Badge> : null}</td>
+                  <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<DupBadge n={r.dup_count} /><div className="text-xs text-muted-foreground">{[r.email, phoneDisplay(r.phone), r.postal_code].filter(Boolean).join(" · ")}</div><RegionLine r={r} /></td>
+                  <td className="p-2"><button type="button" title="Voir le formulaire envoyé" onClick={() => setFormOf(r)}><Badge variant="outline" className="cursor-pointer hover:bg-muted">{r.sim ? "Simulateur" : "Formulaire"}</Badge></button>{r.attribution?.copied_from ? <Badge variant="secondary" className="ml-1">Copie corrigée</Badge> : null}</td>
                   <td className="p-2">{r.dispatch_status ? <Badge variant={r.dispatch_status === "failed" ? "destructive" : r.dispatch_status === "sent" ? "default" : "secondary"}>{STATUS[r.dispatch_status] ?? r.dispatch_status}</Badge> : <span className="text-xs text-muted-foreground">Jamais envoyé</span>}</td>
                   <td className="p-2 whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setOpen(r)}><Eye className="h-4 w-4 mr-1" />Ouvrir</Button><Button size="icon" variant="ghost" aria-label="Corriger le prospect" title="Corriger (crée une nouvelle fiche)" onClick={() => startEdit(r)}><Pencil className="h-4 w-4" /></Button></td>
                 </tr>))}</tbody>
@@ -179,6 +215,8 @@ export function LeadDispatchPicker() {
           </>}
         </DialogContent>
       </Dialog>
+
+      <FormSubmissionDialog lead={formOf} onClose={() => setFormOf(null)} />
 
       <Dialog open={!!edit} onOpenChange={o => !o && setEdit(null)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">

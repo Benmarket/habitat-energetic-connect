@@ -3119,6 +3119,7 @@ export type Database = {
         Returns: Json
       }
       get_lead_dispatches: { Args: { p_limit?: number }; Returns: Json }
+      get_lead_form_submission: { Args: { p_lead_id: string }; Returns: Json }
       get_simulator_tracking_stats: {
         Args: { p_end: string; p_simulator_id: string; p_start: string }
         Returns: Json
