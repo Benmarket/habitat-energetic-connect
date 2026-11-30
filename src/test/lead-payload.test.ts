@@ -19,3 +19,17 @@ describe('lead payload for n8n', () => {
     expect(payload).toMatchObject({ gbraid: 'GB', wbraid: 'WB', cookies: 'no', consentement_pub: 'granted', consentement_date: 'T' });
   });
 });
+
+import { estimateRegion } from '../../supabase/functions/_shared/lead-payload';
+describe('region estimate when postal code is fake', () => {
+  it('uses the postal code when valid', () => expect(estimateRegion({ postal_code: '97300' })?.region).toBe('Guyane'));
+  it('falls back to phone prefix', () => {
+    expect(estimateRegion({ postal_code: '00000', phone: '0696 12 34 56' })).toEqual({ region: 'Martinique', via: 'indicatif du téléphone' });
+    expect(estimateRegion({ postal_code: '00000', phone: '+262692000000' })?.region).toBe('La Réunion');
+  });
+  it('then site region, then connection country', () => {
+    expect(estimateRegion({ postal_code: '00000', region_context: 'guadeloupe' })?.region).toBe('Guadeloupe');
+    expect(estimateRegion({ postal_code: '9751', countries: ['GF'] })?.region).toBe('Guyane');
+    expect(estimateRegion({ postal_code: '00000' })).toBeNull();
+  });
+});

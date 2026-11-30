@@ -10,13 +10,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Send, Eye, Pencil } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buildLeadPayload } from "../../../supabase/functions/_shared/lead-payload";
+import { buildLeadPayload, estimateRegion } from "../../../supabase/functions/_shared/lead-payload";
 
 type Candidate = {
   id: string; first_name: string | null; last_name: string | null; email: string | null; phone: string | null; postal_code: string | null; city: string | null;
   needs: string[] | null; attribution: Record<string, unknown> | null; consent: Record<string, unknown> | null; created_at: string;
   sim: { reference?: string; device_type?: string | null; browser?: string | null; ip_address?: string | null; snapshot?: { inputs?: Record<string, unknown>; optimal?: Record<string, unknown> } } | null;
-  address?: string | null; property_type?: string | null; is_owner?: boolean | null; lead_status?: string | null; notes?: string | null; updated_at?: string; dup_count?: number;
+  address?: string | null; property_type?: string | null; is_owner?: boolean | null; lead_status?: string | null; notes?: string | null; updated_at?: string; dup_count?: number; countries?: string[] | null;
   dispatch_status: string | null; last_error: string | null; response_status: number | null; sent_at: string | null;
 };
 const STATUS: Record<string, string> = { sent: "Envoyé", failed: "En échec", pending: "En attente", sending: "En cours" };
@@ -31,6 +31,14 @@ const LABELS: Record<string, string> = {
 };
 const val = (v: unknown) => v === null || v === undefined || v === "" ? null : typeof v === "boolean" ? (v ? "Oui" : "Non") : typeof v === "object" ? JSON.stringify(v) : String(v);
 
+const guessOf = (r: Candidate) => estimateRegion({ postal_code: r.postal_code, phone: r.phone, region_context: r.attribution?.region_context, countries: r.countries });
+function RegionLine({ r }: { r: Candidate }) {
+  const g = guessOf(r);
+  const cpOk = /^\d{5}$/.test(r.postal_code ?? "") && !/^0{2}/.test(r.postal_code ?? "");
+  if (!g) return <span className="text-xs text-destructive">Région inconnue</span>;
+  return <span className={`text-xs ${cpOk ? "text-muted-foreground" : "text-amber-600"}`}>{g.region}{cpOk ? "" : ` (CP non valable, d'après ${g.via})`}</span>;
+}
+
 export function DupBadge({ n }: { n?: number }) {
   if (!n || n < 2) return null;
   return <Badge variant="destructive" className="ml-1" title={`Ce prospect (même email ou téléphone) existe ${n} fois en base`}>x{n}</Badge>;
@@ -40,7 +48,7 @@ function LeadFullInfo({ r }: { r: Candidate }) {
   const groups: [string, [string, unknown][]][] = [
     ["Fiche", [["Prénom", r.first_name], ["Nom", r.last_name], ["Email", r.email], ["Téléphone", r.phone], ["Adresse", r.address], ["Code postal", r.postal_code], ["Ville", r.city],
       ["Logement", r.property_type], ["Propriétaire", r.is_owner], ["Projets", r.needs?.join(", ")], ["Statut", r.lead_status], ["Notes", r.notes],
-      ["Reçu le", new Date(r.created_at).toLocaleString("fr-FR")], ["Fois en base (email ou tél.)", r.dup_count]]],
+      ["Reçu le", new Date(r.created_at).toLocaleString("fr-FR")], ["Fois en base (email ou tél.)", r.dup_count], ["Région estimée", (() => { const g = guessOf(r); return g ? `${g.region} (d'après ${g.via})` : "Inconnue"; })()], ["Connexions depuis", r.countries?.join(", ")]]],
     ["Origine et campagne", Object.entries(r.attribution ?? {}).map(([k, v]) => [LABELS[k] ?? k, v])],
     ["Consentement", Object.entries(r.consent ?? {}).map(([k, v]) => [LABELS[k] ?? k, v])],
     ["Simulation", r.sim ? [["Référence", r.sim.reference], ["Appareil", r.sim.device_type], ["Navigateur", r.sim.browser], ["Adresse IP", r.sim.ip_address],
@@ -112,7 +120,7 @@ export function LeadDispatchPicker() {
 
   const toggle = (id: string) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allChecked = rows.length > 0 && rows.every(r => selected.has(r.id));
-  const preview = open ? buildLeadPayload(open, open.sim, "•••• (clé chiffrée)") : null;
+  const preview = open ? buildLeadPayload(open, open.sim, "•••• (clé chiffrée)", open.countries ?? []) : null;
 
   return (
     <Card>
@@ -138,7 +146,7 @@ export function LeadDispatchPicker() {
                 <tr key={r.id} className="border-b">
                   <td className="p-2"><Checkbox aria-label={`Sélectionner ${r.email ?? r.phone}`} checked={selected.has(r.id)} onCheckedChange={() => toggle(r.id)} /></td>
                   <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td>
-                  <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<DupBadge n={r.dup_count} /><div className="text-xs text-muted-foreground">{[r.email, r.phone, r.postal_code].filter(Boolean).join(" · ")}</div></td>
+                  <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<DupBadge n={r.dup_count} /><div className="text-xs text-muted-foreground">{[r.email, r.phone, r.postal_code].filter(Boolean).join(" · ")}</div><RegionLine r={r} /></td>
                   <td className="p-2">{r.sim ? <Badge variant="outline">Simulateur</Badge> : <Badge variant="outline">Formulaire</Badge>}{r.attribution?.copied_from ? <Badge variant="secondary" className="ml-1">Copie corrigée</Badge> : null}</td>
                   <td className="p-2">{r.dispatch_status ? <Badge variant={r.dispatch_status === "failed" ? "destructive" : r.dispatch_status === "sent" ? "default" : "secondary"}>{STATUS[r.dispatch_status] ?? r.dispatch_status}</Badge> : <span className="text-xs text-muted-foreground">Jamais envoyé</span>}</td>
                   <td className="p-2 whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setOpen(r)}><Eye className="h-4 w-4 mr-1" />Ouvrir</Button><Button size="icon" variant="ghost" aria-label="Corriger le prospect" title="Corriger (crée une nouvelle fiche)" onClick={() => startEdit(r)}><Pencil className="h-4 w-4" /></Button></td>
@@ -180,6 +188,7 @@ export function LeadDispatchPicker() {
           </DialogHeader>
           {edit && <><p className="text-sm font-medium">Toutes les informations de la fiche d'origine</p><LeadFullInfo r={edit} /></>}
           <p className="text-sm font-medium">Vos corrections</p>
+          {edit && <p className="text-xs text-muted-foreground">Région estimée : <RegionLine r={edit} />. Mettez un vrai code postal si vous le connaissez, il fera foi.</p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {([["first_name","Prénom"],["last_name","Nom"],["email","Email"],["phone","Téléphone"],["postal_code","Code postal"],["city","Ville"],["needs","Projets (séparés par des virgules)"]] as const).map(([k, l]) => (
               <div key={k} className={k === "needs" || k === "email" ? "sm:col-span-2 space-y-1" : "space-y-1"}>

@@ -45,12 +45,13 @@ export function leadSourceLabel(lead: Lead, sim: Sim): string {
   return 'Formulaire du site';
 }
 
-export function buildLeadPayload(lead: Lead, sim: Sim, vendorKey: string) {
+export function buildLeadPayload(lead: Lead, sim: Sim, vendorKey: string, countries: string[] = []) {
   const a = lead.attribution ?? {};
   const produit = leadProduit(lead, sim);
   const source = leadSourceLabel(lead, sim);
   const consent = (lead.consent ?? {}) as Record<string, unknown>;
-  const observation = [`Source : ${source}`, `Produit : ${produit}`, s(a.page_path) && `Page : ${s(a.page_path)}`, sim?.reference && `Simulation : ${sim.reference}`, s(lead.city) && `Ville : ${s(lead.city)}`].filter(Boolean).join(' - ');
+  const guess = estimateRegion({ postal_code: lead.postal_code, phone: lead.phone, region_context: a.region_context, countries });
+  const observation = [`Source : ${source}`, `Produit : ${produit}`, s(a.page_path) && `Page : ${s(a.page_path)}`, sim?.reference && `Simulation : ${sim.reference}`, s(lead.city) && `Ville : ${s(lead.city)}`, guess && `Région : ${guess.region} (d'après ${guess.via})`].filter(Boolean).join(' - ');
   const payload: Record<string, string> = { vendor_key: vendorKey, source: 'SITEPRIME', produit, utm_content: produit, observation };
   const put = (k: string, v: unknown) => { const x = s(v); if (x) payload[k] = x; };
   put('nom', [lead.first_name, lead.last_name].filter(Boolean).join(' '));
@@ -61,5 +62,36 @@ export function buildLeadPayload(lead: Lead, sim: Sim, vendorKey: string) {
   payload.consentement_pub = 'granted';
   put('consentement_date', consent.timestamp ?? consent.accepted_at);
   payload.cookies = consent.cookies === 'accepted' ? 'yes' : 'no';
-  return { payload, produit, source };
+  if (guess) { payload.region = guess.region; payload.region_source = guess.via; }
+  return { payload, produit, source, region: guess };
+}
+
+export type RegionGuess = { region: string; via: string } | null;
+const DOM: [string, string, RegExp, RegExp][] = [
+  // region, postal prefix, international phone, local mobile/landline
+  ['Guadeloupe', '971', /^(\+|00)590/, /^0(590|690|691)/],
+  ['Martinique', '972', /^(\+|00)596/, /^0(596|696|697)/],
+  ['Guyane', '973', /^(\+|00)594/, /^0(594|694)/],
+  ['La Réunion', '974', /^(\+|00)262/, /^0(262|692|693)/],
+  ['Mayotte', '976', /^(\+|00)269/, /^0(269|639)/],
+];
+const COUNTRY: Record<string, string> = { GP: 'Guadeloupe', MQ: 'Martinique', GF: 'Guyane', RE: 'La Réunion', YT: 'Mayotte', FR: 'France métropolitaine' };
+const CONTEXT: Record<string, string> = { guadeloupe: 'Guadeloupe', martinique: 'Martinique', guyane: 'Guyane', reunion: 'La Réunion', mayotte: 'Mayotte', corse: 'Corse', fr: 'France métropolitaine' };
+
+/** Best-effort region when the postal code is missing or fake; each guess names its evidence. */
+export function estimateRegion(input: { postal_code?: string | null; phone?: string | null; region_context?: unknown; countries?: string[] | null }): RegionGuess {
+  const cp = (input.postal_code ?? '').trim();
+  if (/^\d{5}$/.test(cp) && !/^0{2}/.test(cp) && cp !== '99999') {
+    const d = DOM.find(([, p]) => cp.startsWith(p)); if (d) return { region: d[0], via: 'code postal' };
+    if (/^20/.test(cp)) return { region: 'Corse', via: 'code postal' };
+    return { region: 'France métropolitaine', via: 'code postal' };
+  }
+  const phone = (input.phone ?? '').replace(/[\s.\-()]/g, '');
+  const p = DOM.find(([, , intl, local]) => intl.test(phone) || local.test(phone)); if (p) return { region: p[0], via: 'indicatif du téléphone' };
+  const ctx = typeof input.region_context === 'string' ? CONTEXT[input.region_context.toLowerCase()] : undefined;
+  if (ctx) return { region: ctx, via: 'région choisie sur le site' };
+  const c = (input.countries ?? []).map(x => COUNTRY[x?.toUpperCase()]).find(Boolean);
+  if (c) return { region: c, via: 'localisation de la connexion' };
+  if (/^(\+|00)33|^0[67]/.test(phone)) return { region: 'France métropolitaine', via: 'indicatif du téléphone' };
+  return null;
 }

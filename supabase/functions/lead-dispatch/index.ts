@@ -13,7 +13,9 @@ Deno.serve(async () => {
     if (!claimed?.length) continue;
     const { data: lead } = await db.from('leads').select('first_name,last_name,email,phone,postal_code,city,needs,attribution,consent').eq('id', row.lead_id).single();
     const { data: sim } = await db.from('solar_simulations').select('reference, snapshot').eq('lead_id', row.lead_id).order('created_at', { ascending: false }).limit(1).maybeSingle();
-    const { payload, produit, source } = buildLeadPayload(lead ?? {}, sim, vendorKey);
+    const vid = (lead?.attribution as Record<string, unknown> | null)?.visitor_id;
+    const { data: views } = typeof vid === 'string' ? await db.from('page_views').select('country').eq('visitor_id', vid).not('country', 'is', null).limit(20) : { data: [] };
+    const { payload, produit, source } = buildLeadPayload(lead ?? {}, sim, vendorKey, (views ?? []).map(v => v.country as string));
     let status = 0, err: string | null = null;
     try {
       const res = await fetch(WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000) });
