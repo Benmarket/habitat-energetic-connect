@@ -3067,6 +3067,10 @@ export type Database = {
         Args: { p_email: string; p_ip: string }
         Returns: boolean
       }
+      create_corrected_lead: {
+        Args: { p_changes: Json; p_source: string }
+        Returns: string
+      }
       current_visitor_id: { Args: never; Returns: string }
       delete_email: {
         Args: { message_id: number; queue_name: string }

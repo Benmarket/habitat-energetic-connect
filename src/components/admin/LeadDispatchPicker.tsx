@@ -7,7 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Send, Eye } from "lucide-react";
+import { Send, Eye, Pencil } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { buildLeadPayload } from "../../../supabase/functions/_shared/lead-payload";
 
 type Candidate = {
@@ -26,6 +28,25 @@ export function LeadDispatchPicker() {
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState<Candidate | null>(null);
+  const [edit, setEdit] = useState<Candidate | null>(null);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const startEdit = (r: Candidate) => {
+    setOpen(null); setEdit(r);
+    setForm({ first_name: r.first_name ?? "", last_name: r.last_name ?? "", email: r.email ?? "", phone: r.phone ?? "", postal_code: r.postal_code ?? "", city: r.city ?? "", needs: (r.needs ?? []).join(", ") });
+  };
+  const copy = useMutation({
+    mutationFn: async () => {
+      if (!edit) return;
+      const changes = { ...form, needs: form.needs.split(",").map(x => x.trim()).filter(Boolean) };
+      const { error } = await supabase.rpc("create_corrected_lead" as never, { p_source: edit.id, p_changes: changes } as never);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({ title: "Nouvelle fiche créée", description: "La fiche d'origine est conservée telle quelle. Envoyez la copie quand vous voulez." });
+      setEdit(null); qc.invalidateQueries({ queryKey: ["lead-dispatch-candidates"] });
+    },
+    onError: (e: Error) => toast({ title: "Création impossible", description: /email/i.test(e.message) ? "Email invalide." : /phone/i.test(e.message) ? "Téléphone invalide." : "Accès super-admin requis.", variant: "destructive" }),
+  });
 
   const q = useQuery({
     queryKey: ["lead-dispatch-candidates"],
@@ -82,9 +103,9 @@ export function LeadDispatchPicker() {
                   <td className="p-2"><Checkbox aria-label={`Sélectionner ${r.email ?? r.phone}`} checked={selected.has(r.id)} onCheckedChange={() => toggle(r.id)} /></td>
                   <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td>
                   <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<div className="text-xs text-muted-foreground">{[r.email, r.phone, r.postal_code].filter(Boolean).join(" · ")}</div></td>
-                  <td className="p-2">{r.sim ? <Badge variant="outline">Simulateur</Badge> : <Badge variant="outline">Formulaire</Badge>}</td>
+                  <td className="p-2">{r.sim ? <Badge variant="outline">Simulateur</Badge> : <Badge variant="outline">Formulaire</Badge>}{r.attribution?.copied_from ? <Badge variant="secondary" className="ml-1">Copie corrigée</Badge> : null}</td>
                   <td className="p-2">{r.dispatch_status ? <Badge variant={r.dispatch_status === "failed" ? "destructive" : r.dispatch_status === "sent" ? "default" : "secondary"}>{STATUS[r.dispatch_status] ?? r.dispatch_status}</Badge> : <span className="text-xs text-muted-foreground">Jamais envoyé</span>}</td>
-                  <td className="p-2"><Button size="sm" variant="ghost" onClick={() => setOpen(r)}><Eye className="h-4 w-4 mr-1" />Ouvrir</Button></td>
+                  <td className="p-2 whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setOpen(r)}><Eye className="h-4 w-4 mr-1" />Ouvrir</Button><Button size="icon" variant="ghost" aria-label="Corriger le prospect" title="Corriger (crée une nouvelle fiche)" onClick={() => startEdit(r)}><Pencil className="h-4 w-4" /></Button></td>
                 </tr>))}</tbody>
             </table>)}
         </div>
@@ -107,9 +128,30 @@ export function LeadDispatchPicker() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setOpen(null)}>Fermer</Button>
+              <Button variant="outline" onClick={() => startEdit(open)}><Pencil className="h-4 w-4 mr-2" />Corriger</Button>
               <Button disabled={send.isPending || open.dispatch_status === "sending"} onClick={() => send.mutate([open.id])}><Send className="h-4 w-4 mr-2" />{open.dispatch_status === "sent" ? "Renvoyer" : "Envoyer"}</Button>
             </DialogFooter>
           </>}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!edit} onOpenChange={o => !o && setEdit(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Corriger le prospect</DialogTitle>
+            <DialogDescription>La fiche d'origine ne sera jamais modifiée : une nouvelle fiche est créée avec ses informations et vos corrections (source et consentement conservés).</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([["first_name","Prénom"],["last_name","Nom"],["email","Email"],["phone","Téléphone"],["postal_code","Code postal"],["city","Ville"],["needs","Projets (séparés par des virgules)"]] as const).map(([k, l]) => (
+              <div key={k} className={k === "needs" || k === "email" ? "sm:col-span-2 space-y-1" : "space-y-1"}>
+                <Label htmlFor={`edit-${k}`}>{l}</Label>
+                <Input id={`edit-${k}`} value={form[k] ?? ""} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
+              </div>))}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEdit(null)}>Annuler</Button>
+            <Button disabled={copy.isPending} onClick={() => copy.mutate()}>Créer la fiche corrigée</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </Card>
