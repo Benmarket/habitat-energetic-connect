@@ -12,3 +12,4 @@
 - Media upload ownership uses Storage's server-assigned owner_id, not folder naming, to preserve existing review and shared editorial paths.
 - Public forum reads follow header_footer.memberMenuShowForum through an invoker helper so maintenance also applies to direct data reads.
 - Solar funnel stats come from a super_admin-only aggregate RPC returning counts only, so conversion analytics never expose visitor PII.
+- Leads (never newsletter subscribers) reach n8n via a database-queued outbound dispatch processed server-side; the dispatcher ignores request bodies, so no inbound API exposes lead data.

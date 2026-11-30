@@ -1511,6 +1511,56 @@ export type Database = {
           },
         ]
       }
+      lead_dispatches: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          last_error: string | null
+          lead_id: string
+          produit: string | null
+          response_status: number | null
+          sent_at: string | null
+          source_label: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          lead_id: string
+          produit?: string | null
+          response_status?: number | null
+          sent_at?: string | null
+          source_label?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          lead_id?: string
+          produit?: string | null
+          response_status?: number | null
+          sent_at?: string | null
+          source_label?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_dispatches_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: true
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
           address: string
@@ -3059,6 +3109,7 @@ export type Database = {
         Args: { p_offset?: number; p_post_id: string }
         Returns: Json
       }
+      get_lead_dispatches: { Args: { p_limit?: number }; Returns: Json }
       get_simulator_tracking_stats: {
         Args: { p_end: string; p_simulator_id: string; p_start: string }
         Returns: Json
@@ -3100,6 +3151,7 @@ export type Database = {
         Args: { p_expires_in_seconds?: number }
         Returns: Json
       }
+      kick_lead_dispatch: { Args: never; Returns: undefined }
       mark_abandoned_conversations: { Args: never; Returns: undefined }
       move_to_dlq: {
         Args: {
@@ -3128,6 +3180,7 @@ export type Database = {
         Returns: undefined
       }
       request_article_newsletter: { Args: { p_post_id: string }; Returns: Json }
+      retry_lead_dispatch: { Args: { p_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "super_admin" | "admin" | "moderator" | "user"
