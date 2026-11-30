@@ -40,9 +40,8 @@ export function leadSourceLabel(lead: Lead, sim: Sim): string {
   if (sim) return 'Simulateur solaire';
   if (s(a.popup_name) || s(a.popup_id)) return `Popup${s(a.popup_name) ? ' ' + s(a.popup_name) : ''}`;
   const p = s(a.page_path) ?? '';
-  if (p.startsWith('/landing')) return 'Landing solaire';
   if (p.startsWith('/simulateurs')) return 'Simulateur';
-  return 'Formulaire du site';
+  return 'Formulaire';
 }
 
 export function buildLeadPayload(lead: Lead, sim: Sim, vendorKey: string, countries: string[] = []) {
@@ -52,7 +51,7 @@ export function buildLeadPayload(lead: Lead, sim: Sim, vendorKey: string, countr
   const consent = (lead.consent ?? {}) as Record<string, unknown>;
   const guess = estimateRegion({ postal_code: lead.postal_code, phone: lead.phone, region_context: a.region_context, countries });
   const leadType = sim || (s(a.page_path) ?? '').startsWith('/simulateurs') ? 'SIMULATEUR' : 'FORMULAIRE';
-  const observation = [`Type : ${leadType}`, `Source : ${source}`, `Produit : ${produit}`, s(a.page_path) && `Page : ${s(a.page_path)}`, sim?.reference && `Simulation : ${sim.reference}`, s(lead.city) && `Ville : ${s(lead.city)}`, guess && `Région : ${guess.region} (d'après ${guess.via})`].filter(Boolean).join(' - ');
+  const observation = [`Type : ${leadType}`, `Produit : ${produit}`, s(a.page_path) && `Page : ${s(a.page_path)}`, sim?.reference && `Simulation : ${sim.reference}`, s(lead.city) && `Ville : ${s(lead.city)}`, guess && `Région : ${guess.region} (d'après ${guess.via})`].filter(Boolean).join(' - ');
   const payload: Record<string, string> = { vendor_key: vendorKey, source: 'SITEPRIME', type_lead: leadType, produit, utm_content: produit, observation };
   const put = (k: string, v: unknown) => { const x = s(v); if (x) payload[k] = x; };
   put('nom', [lead.first_name, lead.last_name].filter(Boolean).join(' '));
