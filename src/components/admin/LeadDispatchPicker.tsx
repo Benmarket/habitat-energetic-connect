@@ -15,12 +15,48 @@ import { buildLeadPayload } from "../../../supabase/functions/_shared/lead-paylo
 type Candidate = {
   id: string; first_name: string | null; last_name: string | null; email: string | null; phone: string | null; postal_code: string | null; city: string | null;
   needs: string[] | null; attribution: Record<string, unknown> | null; consent: Record<string, unknown> | null; created_at: string;
-  sim: { reference?: string; snapshot?: { inputs?: Record<string, unknown>; optimal?: Record<string, unknown> } } | null;
+  sim: { reference?: string; device_type?: string | null; browser?: string | null; ip_address?: string | null; snapshot?: { inputs?: Record<string, unknown>; optimal?: Record<string, unknown> } } | null;
+  address?: string | null; property_type?: string | null; is_owner?: boolean | null; lead_status?: string | null; notes?: string | null; updated_at?: string; dup_count?: number;
   dispatch_status: string | null; last_error: string | null; response_status: number | null; sent_at: string | null;
 };
 const STATUS: Record<string, string> = { sent: "Envoyé", failed: "En échec", pending: "En attente", sending: "En cours" };
 const FILTERS = [["all", "Tous"], ["form", "Formulaires"], ["sim", "Simulateur"], ["unsent", "Non envoyés"]] as const;
 type Filter = typeof FILTERS[number][0];
+
+const LABELS: Record<string, string> = {
+  page_path: "Page d'inscription", current_url: "URL au moment de l'envoi", landing_url: "Page d'arrivée sur le site", referrer_source: "Provenance", referrer_url: "Site précédent",
+  utm_source: "utm_source", utm_medium: "utm_medium", utm_campaign: "utm_campaign", utm_content: "utm_content", utm_term: "utm_term", gclid: "gclid", gbraid: "gbraid", wbraid: "wbraid", fbclid: "fbclid",
+  popup_name: "Popup", popup_id: "Popup (id)", region_context: "Région du site", visitor_id: "Identifiant visiteur", copied_from: "Copie de la fiche",
+  form_rgpd: "Case consentement cochée", terms_accepted: "Conditions acceptées", cookies: "Cookies", cookies_at: "Cookies (date)", timestamp: "Consentement (date)", version: "Version consentement", purpose: "Objet du consentement",
+};
+const val = (v: unknown) => v === null || v === undefined || v === "" ? null : typeof v === "boolean" ? (v ? "Oui" : "Non") : typeof v === "object" ? JSON.stringify(v) : String(v);
+
+export function DupBadge({ n }: { n?: number }) {
+  if (!n || n < 2) return null;
+  return <Badge variant="destructive" className="ml-1" title={`Ce prospect (même email ou téléphone) existe ${n} fois en base`}>x{n}</Badge>;
+}
+
+function LeadFullInfo({ r }: { r: Candidate }) {
+  const groups: [string, [string, unknown][]][] = [
+    ["Fiche", [["Prénom", r.first_name], ["Nom", r.last_name], ["Email", r.email], ["Téléphone", r.phone], ["Adresse", r.address], ["Code postal", r.postal_code], ["Ville", r.city],
+      ["Logement", r.property_type], ["Propriétaire", r.is_owner], ["Projets", r.needs?.join(", ")], ["Statut", r.lead_status], ["Notes", r.notes],
+      ["Reçu le", new Date(r.created_at).toLocaleString("fr-FR")], ["Fois en base (email ou tél.)", r.dup_count]]],
+    ["Origine et campagne", Object.entries(r.attribution ?? {}).map(([k, v]) => [LABELS[k] ?? k, v])],
+    ["Consentement", Object.entries(r.consent ?? {}).map(([k, v]) => [LABELS[k] ?? k, v])],
+    ["Simulation", r.sim ? [["Référence", r.sim.reference], ["Appareil", r.sim.device_type], ["Navigateur", r.sim.browser], ["Adresse IP", r.sim.ip_address],
+      ...Object.entries(r.sim.snapshot?.inputs ?? {}).map(([k, v]) => [k, v] as [string, unknown])] : []],
+  ];
+  return (
+    <div className="space-y-3 rounded-md border bg-muted/30 p-3 max-h-72 overflow-y-auto">
+      {groups.map(([title, items]) => {
+        const shown = items.filter(([, v]) => val(v) !== null);
+        if (!shown.length) return null;
+        return <div key={title}><p className="text-xs font-semibold uppercase text-muted-foreground mb-1">{title}</p>
+          <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-0.5 text-xs">{shown.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted-foreground">{k}</dt><dd className="break-all">{val(v)}</dd></div>)}</dl></div>;
+      })}
+    </div>
+  );
+}
 
 export function LeadDispatchPicker() {
   const qc = useQueryClient();
@@ -102,7 +138,7 @@ export function LeadDispatchPicker() {
                 <tr key={r.id} className="border-b">
                   <td className="p-2"><Checkbox aria-label={`Sélectionner ${r.email ?? r.phone}`} checked={selected.has(r.id)} onCheckedChange={() => toggle(r.id)} /></td>
                   <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleDateString("fr-FR")}</td>
-                  <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<div className="text-xs text-muted-foreground">{[r.email, r.phone, r.postal_code].filter(Boolean).join(" · ")}</div></td>
+                  <td className="p-2">{[r.first_name, r.last_name].filter(Boolean).join(" ") || "—"}<DupBadge n={r.dup_count} /><div className="text-xs text-muted-foreground">{[r.email, r.phone, r.postal_code].filter(Boolean).join(" · ")}</div></td>
                   <td className="p-2">{r.sim ? <Badge variant="outline">Simulateur</Badge> : <Badge variant="outline">Formulaire</Badge>}{r.attribution?.copied_from ? <Badge variant="secondary" className="ml-1">Copie corrigée</Badge> : null}</td>
                   <td className="p-2">{r.dispatch_status ? <Badge variant={r.dispatch_status === "failed" ? "destructive" : r.dispatch_status === "sent" ? "default" : "secondary"}>{STATUS[r.dispatch_status] ?? r.dispatch_status}</Badge> : <span className="text-xs text-muted-foreground">Jamais envoyé</span>}</td>
                   <td className="p-2 whitespace-nowrap"><Button size="sm" variant="ghost" onClick={() => setOpen(r)}><Eye className="h-4 w-4 mr-1" />Ouvrir</Button><Button size="icon" variant="ghost" aria-label="Corriger le prospect" title="Corriger (crée une nouvelle fiche)" onClick={() => startEdit(r)}><Pencil className="h-4 w-4" /></Button></td>
@@ -115,11 +151,12 @@ export function LeadDispatchPicker() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           {open && preview && <>
             <DialogHeader>
-              <DialogTitle>{[open.first_name, open.last_name].filter(Boolean).join(" ") || open.email || "Prospect"}</DialogTitle>
+              <DialogTitle>{[open.first_name, open.last_name].filter(Boolean).join(" ") || open.email || "Prospect"}<DupBadge n={open.dup_count} /></DialogTitle>
               <DialogDescription>{preview.source} · {preview.produit} · reçu le {new Date(open.created_at).toLocaleString("fr-FR")}</DialogDescription>
             </DialogHeader>
             {open.last_error && <p className="text-sm text-destructive">Dernier refus n8n{open.response_status ? ` (code ${open.response_status})` : ""} : {open.last_error}</p>}
             {open.dispatch_status === "sent" && open.sent_at && <p className="text-sm text-muted-foreground">Déjà envoyé le {new Date(open.sent_at).toLocaleString("fr-FR")}.</p>}
+            <details><summary className="text-sm font-medium cursor-pointer">Toutes les informations du prospect</summary><div className="mt-2"><LeadFullInfo r={open} /></div></details>
             <div>
               <p className="text-sm font-medium mb-2">Données envoyées à n8n</p>
               <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
@@ -136,11 +173,13 @@ export function LeadDispatchPicker() {
       </Dialog>
 
       <Dialog open={!!edit} onOpenChange={o => !o && setEdit(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Corriger le prospect</DialogTitle>
+            <DialogTitle>Corriger le prospect{edit && <DupBadge n={edit.dup_count} />}</DialogTitle>
             <DialogDescription>La fiche d'origine ne sera jamais modifiée : une nouvelle fiche est créée avec ses informations et vos corrections (source et consentement conservés).</DialogDescription>
           </DialogHeader>
+          {edit && <><p className="text-sm font-medium">Toutes les informations de la fiche d'origine</p><LeadFullInfo r={edit} /></>}
+          <p className="text-sm font-medium">Vos corrections</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {([["first_name","Prénom"],["last_name","Nom"],["email","Email"],["phone","Téléphone"],["postal_code","Code postal"],["city","Ville"],["needs","Projets (séparés par des virgules)"]] as const).map(([k, l]) => (
               <div key={k} className={k === "needs" || k === "email" ? "sm:col-span-2 space-y-1" : "space-y-1"}>
