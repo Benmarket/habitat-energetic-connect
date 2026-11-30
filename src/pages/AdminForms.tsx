@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Plus, Edit, Trash2, Download, ExternalLink, Eye, Loader2, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Search, Filter, FileText, TrendingUp, Clock, CheckCircle2, AlertCircle, Layers } from "lucide-react";
+import { ArrowLeft, Plus, Edit, Trash2, Download, ExternalLink, Eye, Loader2, ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Search, Filter, FileText, TrendingUp, Clock, CheckCircle2, AlertCircle, Layers, Send } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -710,6 +710,11 @@ export default function AdminForms() {
               Configurez vos formulaires, exportez les données et connectez-les à vos outils
             </p>
           </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button variant="outline" onClick={() => navigate("/admin/api-prospects")}>
+            <Send className="h-4 w-4 mr-2" />
+            Envoi automatique des prospects
+          </Button>
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
               <Button>
@@ -798,6 +803,7 @@ export default function AdminForms() {
               </div>
             </DialogContent>
           </Dialog>
+          </div>
         </div>
 
         <AllLeadsPanel />
