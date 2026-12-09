@@ -63,3 +63,9 @@
 - [x] Capturer côté serveur l’IP, l’appareil et le navigateur sans changer les calculs.
 - [x] Comptabiliser chaque simulation enregistrée dans le formulaire solaire, sans doublon, puis compléter ses coordonnées.
 - [x] Afficher les données de visite dans les simulations et formulaires ; vérifier le parcours et les accès.
+
+# Deux brouillons sur les contrats d’achat photovoltaïques
+- [x] Vérifier les dernières sources et distinguer baisse des soutiens, menace de résiliation et vote du Sénat.
+- [x] Enregistrer un article court et un article long en Actualités, sans publication ni newsletter.
+- [x] Ajouter des illustrations, métadonnées, tableaux, FAQ unique et liens vers le simulateur et le popup solaire.
+- [x] Vérifier les deux brouillons enregistrés et leurs destinations.
