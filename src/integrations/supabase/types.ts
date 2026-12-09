@@ -365,6 +365,13 @@ export type Database = {
             referencedRelation: "posts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "article_newsletter_requests_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "public_posts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       article_quality_reviews: {
@@ -432,6 +439,13 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_quality_reviews_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "public_posts"
             referencedColumns: ["id"]
           },
         ]
@@ -2193,6 +2207,13 @@ export type Database = {
             referencedRelation: "posts"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "post_categories_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "public_posts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       post_tags: {
@@ -2221,6 +2242,13 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "post_tags_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "public_posts"
             referencedColumns: ["id"]
           },
           {
@@ -3117,6 +3145,147 @@ export type Database = {
           },
         ]
       }
+      public_posts: {
+        Row: {
+          author_display_type: string | null
+          author_id: string | null
+          badge_image: string | null
+          content: string | null
+          content_type: Database["public"]["Enums"]["content_type"] | null
+          created_at: string | null
+          custom_author_name: string | null
+          display_author_id: string | null
+          download_count: number | null
+          excerpt: string | null
+          faq: Json | null
+          featured_image: string | null
+          focus_keywords: string[] | null
+          generation_cost: number | null
+          guide_depth: string | null
+          guide_duration: string | null
+          guide_level: string | null
+          guide_objective: string | null
+          guide_options: Json | null
+          guide_template: string | null
+          hide_author: boolean | null
+          id: string | null
+          is_downloadable: boolean | null
+          is_members_only: boolean | null
+          legacy_slug: string | null
+          meta_description: string | null
+          meta_title: string | null
+          published_at: string | null
+          scheduled_publish_at: string | null
+          slug: string | null
+          source: string | null
+          status: Database["public"]["Enums"]["post_status"] | null
+          target_audience: string[] | null
+          target_regions: string[] | null
+          template_colors: Json | null
+          title: string | null
+          tldr: string | null
+          topline: string | null
+          topline_bg_color: string | null
+          topline_text_color: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_display_type?: string | null
+          author_id?: string | null
+          badge_image?: string | null
+          content?: never
+          content_type?: Database["public"]["Enums"]["content_type"] | null
+          created_at?: string | null
+          custom_author_name?: string | null
+          display_author_id?: string | null
+          download_count?: number | null
+          excerpt?: string | null
+          faq?: never
+          featured_image?: string | null
+          focus_keywords?: string[] | null
+          generation_cost?: number | null
+          guide_depth?: string | null
+          guide_duration?: string | null
+          guide_level?: string | null
+          guide_objective?: string | null
+          guide_options?: Json | null
+          guide_template?: string | null
+          hide_author?: boolean | null
+          id?: string | null
+          is_downloadable?: boolean | null
+          is_members_only?: boolean | null
+          legacy_slug?: string | null
+          meta_description?: string | null
+          meta_title?: string | null
+          published_at?: string | null
+          scheduled_publish_at?: string | null
+          slug?: string | null
+          source?: string | null
+          status?: Database["public"]["Enums"]["post_status"] | null
+          target_audience?: string[] | null
+          target_regions?: string[] | null
+          template_colors?: Json | null
+          title?: string | null
+          tldr?: never
+          topline?: string | null
+          topline_bg_color?: string | null
+          topline_text_color?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          author_display_type?: string | null
+          author_id?: string | null
+          badge_image?: string | null
+          content?: never
+          content_type?: Database["public"]["Enums"]["content_type"] | null
+          created_at?: string | null
+          custom_author_name?: string | null
+          display_author_id?: string | null
+          download_count?: number | null
+          excerpt?: string | null
+          faq?: never
+          featured_image?: string | null
+          focus_keywords?: string[] | null
+          generation_cost?: number | null
+          guide_depth?: string | null
+          guide_duration?: string | null
+          guide_level?: string | null
+          guide_objective?: string | null
+          guide_options?: Json | null
+          guide_template?: string | null
+          hide_author?: boolean | null
+          id?: string | null
+          is_downloadable?: boolean | null
+          is_members_only?: boolean | null
+          legacy_slug?: string | null
+          meta_description?: string | null
+          meta_title?: string | null
+          published_at?: string | null
+          scheduled_publish_at?: string | null
+          slug?: string | null
+          source?: string | null
+          status?: Database["public"]["Enums"]["post_status"] | null
+          target_audience?: string[] | null
+          target_regions?: string[] | null
+          template_colors?: Json | null
+          title?: string | null
+          tldr?: never
+          topline?: string | null
+          topline_bg_color?: string | null
+          topline_text_color?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_display_author_id_fkey"
+            columns: ["display_author_id"]
+            isOneToOne: false
+            referencedRelation: "authors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       attach_solar_simulation: {
@@ -3264,6 +3433,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      member_guide_preview: { Args: { body: string }; Returns: string }
       move_to_dlq: {
         Args: {
           dlq_name: string

@@ -1,3 +1,4 @@
+import { safeCsvCell } from "@/lib/safe-content";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -439,19 +440,17 @@ export default function AdminForms() {
     // Create CSV header
     const headers = ["Date de soumission", "ID", ...Array.from(allFields)];
     const csvContent = [
-      headers.join(","),
+      headers.map(safeCsvCell).join(","),
       ...selectedData.map((sub) => {
         const row = [
           new Date(sub.submitted_at).toLocaleString("fr-FR"),
           sub.id,
           ...Array.from(allFields).map((field) => {
             const value = sub.data[field] || "";
-            return typeof value === "string" && (value.includes(",") || value.includes('"'))
-              ? `"${value.replace(/"/g, '""')}"`
-              : value;
+            return value;
           }),
         ];
-        return row.join(",");
+        return row.map(safeCsvCell).join(",");
       }),
     ].join("\n");
 
@@ -653,7 +652,7 @@ export default function AdminForms() {
     // Create CSV header
     const headers = ["Date de soumission", "ID", ...Array.from(allFields)];
     const csvContent = [
-      headers.join(","),
+      headers.map(safeCsvCell).join(","),
       ...submissions.map((sub) => {
         const row = [
           new Date(sub.submitted_at).toLocaleString("fr-FR"),
@@ -666,12 +665,10 @@ export default function AdminForms() {
             } else {
               value = sub.data[field] || "";
             }
-            return typeof value === "string" && (value.includes(",") || value.includes('"'))
-              ? `"${value.replace(/"/g, '""')}"`
-              : value;
+            return value;
           }),
         ];
-        return row.join(",");
+        return row.map(safeCsvCell).join(",");
       }),
     ].join("\n");
 

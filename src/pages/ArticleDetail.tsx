@@ -1,3 +1,4 @@
+import { safeJson } from "@/lib/safe-content";
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -247,7 +248,7 @@ const ArticleDetail = () => {
   ];
 
   // Prepare schemas as strings to avoid react-helmet issues with fragments
-  const breadcrumbSchema = JSON.stringify({
+  const breadcrumbSchema = safeJson({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: breadcrumbItems.map((item, index) => ({
@@ -258,7 +259,7 @@ const ArticleDetail = () => {
     }))
   });
 
-  const organizationSchema = JSON.stringify({
+  const organizationSchema = safeJson({
     "@context": "https://schema.org",
     "@type": "Organization",
     name: "Prime Énergies",
@@ -295,7 +296,7 @@ const ArticleDetail = () => {
     ...(article.post_tags?.map(pt => pt.tags.name) || []),
   ].filter(Boolean);
 
-  const articleSchema = JSON.stringify({
+  const articleSchema = safeJson({
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.meta_title || article.title,
@@ -329,7 +330,7 @@ const ArticleDetail = () => {
   });
 
   // Schema FAQ si des questions FAQ existent
-  const faqSchema = article.faq && article.faq.length > 0 ? JSON.stringify({
+  const faqSchema = article.faq && article.faq.length > 0 ? safeJson({
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: article.faq.map(item => ({

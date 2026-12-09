@@ -1,3 +1,4 @@
+import { safeJson } from "@/lib/safe-content";
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -83,7 +84,7 @@ const GuideDetail = () => {
 
   useEffect(() => {
     fetchGuide();
-  }, [slug]);
+  }, [slug, user?.id]);
 
   // Écoute "guide-unlocked" pour recharger après inscription via paywall
   useEffect(() => {
@@ -101,7 +102,7 @@ const GuideDetail = () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
-        .from("posts")
+        .from("public_posts")
         .select(`
           *,
           post_categories(
@@ -226,7 +227,7 @@ const GuideDetail = () => {
   ].filter(Boolean);
 
   // Schema.org structured data — TechArticle for guides
-  const articleSchema = JSON.stringify({
+  const articleSchema = safeJson({
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: guide.meta_title || guide.title,
@@ -273,7 +274,7 @@ const GuideDetail = () => {
       url: `${currentUrl}#${item.id}`
     }));
 
-  const howToSchema = howToSteps.length >= 2 ? JSON.stringify({
+  const howToSchema = howToSteps.length >= 2 ? safeJson({
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: guide.meta_title || guide.title,
@@ -283,7 +284,7 @@ const GuideDetail = () => {
     step: howToSteps
   }) : null;
 
-  const faqSchema = guide.faq && guide.faq.length > 0 ? JSON.stringify({
+  const faqSchema = guide.faq && guide.faq.length > 0 ? safeJson({
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: guide.faq.map(item => ({

@@ -75,3 +75,11 @@
 - [x] Enregistrer un article court et un article long en Actualités, sans publication ni newsletter.
 - [x] Ajouter des illustrations, métadonnées, tableaux, FAQ unique et liens vers le simulateur et le popup solaire.
 - [x] Vérifier les deux brouillons enregistrés et leurs destinations.
+
+# Alertes suivantes après audit
+- [x] Protéger le contenu intégral des guides tout en conservant le début et le flou sans compte, puis contrôler visiteurs et membres.
+- [x] Neutraliser les exports CSV, les données structurées publiques et les chemins du pré-rendu ; tester les protections.
+- [x] Retirer les emails et jetons des journaux concernés et limiter les liens de suivi au site.
+- [ ] Sécuriser le consentement newsletter (attend le choix de confirmation par email).
+- [ ] Discuter puis traiter les alertes des parcours prospects, invitations et droits ; certaines demandes touchent au fonctionnement autorisé.
+- [ ] Recontrôler la sécurité puis publier le site seulement à la fin ; conserver les deux articles en brouillon.

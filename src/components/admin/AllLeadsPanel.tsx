@@ -1,3 +1,4 @@
+import { safeCsvCell } from "@/lib/safe-content";
 import { estimateRegion, leadSourceLabel, phoneDisplay } from "../../../supabase/functions/_shared/lead-payload";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -508,7 +509,7 @@ export default function AllLeadsPanel() {
     ];
     const csv = rows
       .map((r) =>
-        r.map((v) => (typeof v === "string" && (v.includes(",") || v.includes('"')) ? `"${v.replace(/"/g, '""')}"` : v)).join(","),
+        r.map(safeCsvCell).join(","),
       )
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });

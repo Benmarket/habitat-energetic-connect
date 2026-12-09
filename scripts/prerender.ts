@@ -1,3 +1,4 @@
+import { prerenderOutput } from "../src/lib/prerender-path";
 /**
  * Pré-rendu statique (postbuild).
  *
@@ -190,7 +191,7 @@ async function dynamicPages(): Promise<Page[]> {
   const pages: Page[] = [];
 
   const posts = await rest(
-    "posts?select=title,slug,excerpt,content,featured_image,content_type,published_at,updated_at,meta_title,meta_description,legacy_slug,post_categories(categories(slug))&status=eq.published&order=published_at.desc",
+    "public_posts?select=title,slug,excerpt,content,featured_image,content_type,published_at,updated_at,meta_title,meta_description,legacy_slug,post_categories(categories(slug))&status=eq.published&order=published_at.desc",
   );
 
   for (const p of posts) {
@@ -327,7 +328,7 @@ async function main() {
     const variants = new Set([page.path, `/${page.path.slice(1).split("/").map(encodeURIComponent).join("/")}`]);
 
     for (const variant of variants) {
-      const out = resolve(DIST, `.${variant}/index.html`);
+      const out = prerenderOutput(DIST, variant);
       mkdirSync(dirname(out), { recursive: true });
       writeFileSync(out, html);
     }

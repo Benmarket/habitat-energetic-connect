@@ -1,3 +1,4 @@
+import { emailClickTarget } from "../_shared/email-click-target.ts"
 // Email tracking endpoint: serves the open pixel and handles click redirects.
 // Public (no auth) — pixel and click links live in emails opened by anyone.
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -79,7 +80,8 @@ Deno.serve(async (req) => {
     return new Response('Bad url', { status: 400 })
   }
   // Only allow http(s) redirects — prevent open-redirect abuse to javascript: etc.
-  if (!/^https?:\/\//i.test(decoded)) {
+  const safeTarget = emailClickTarget(decoded)
+  if (!safeTarget) {
     return new Response('Invalid url', { status: 400 })
   }
 
@@ -87,7 +89,7 @@ Deno.serve(async (req) => {
     supabase.from('email_events').insert({
       message_id: mid,
       event_type: 'click',
-      url: decoded,
+      url: safeTarget,
       ip_address: ip,
       user_agent: ua,
     }).then(({ error }) => {
@@ -97,6 +99,6 @@ Deno.serve(async (req) => {
 
   return new Response(null, {
     status: 302,
-    headers: { Location: decoded, 'Cache-Control': 'no-store' },
+    headers: { Location: safeTarget, 'Cache-Control': 'no-store' },
   })
 })

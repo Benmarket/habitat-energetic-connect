@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
   const template = TEMPLATES[templateName]
 
   if (!template) {
-    console.error('Template not found in registry', { templateName })
+    console.error('Template not found in registry', { templateName, code: 'mail_operation_failed' })
     return new Response(
       JSON.stringify({
         error: `Template '${templateName}' not found. Available: ${Object.keys(TEMPLATES).join(', ')}`,
@@ -164,10 +164,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (suppressionError) {
-    console.error('Suppression check failed — refusing to send', {
-      error: suppressionError,
-      effectiveRecipient,
-    })
+    console.error('Suppression check failed — refusing to send', { code: 'mail_operation_failed' })
     return new Response(
       JSON.stringify({ error: 'Failed to verify suppression status' }),
       {
@@ -186,7 +183,7 @@ Deno.serve(async (req) => {
       status: 'suppressed',
     })
 
-    console.log('Email suppressed', { effectiveRecipient, templateName })
+    console.log('Email suppressed', { templateName })
     return new Response(
       JSON.stringify({ success: false, reason: 'email_suppressed' }),
       {
@@ -208,10 +205,7 @@ Deno.serve(async (req) => {
     .maybeSingle()
 
   if (tokenLookupError) {
-    console.error('Token lookup failed', {
-      error: tokenLookupError,
-      email: normalizedEmail,
-    })
+    console.error('Token lookup failed', { code: 'mail_operation_failed' })
     await supabase.from('email_send_log').insert({
       message_id: messageId,
       template_name: templateName,
@@ -242,9 +236,7 @@ Deno.serve(async (req) => {
       )
 
     if (tokenError) {
-      console.error('Failed to create unsubscribe token', {
-        error: tokenError,
-      })
+      console.error('Failed to create unsubscribe token', { code: 'mail_operation_failed' })
       await supabase.from('email_send_log').insert({
         message_id: messageId,
         template_name: templateName,
@@ -270,10 +262,7 @@ Deno.serve(async (req) => {
       .maybeSingle()
 
     if (reReadError || !storedToken) {
-      console.error('Failed to read back unsubscribe token after upsert', {
-        error: reReadError,
-        email: normalizedEmail,
-      })
+      console.error('Failed to read back unsubscribe token after upsert', { code: 'mail_operation_failed' })
       await supabase.from('email_send_log').insert({
         message_id: messageId,
         template_name: templateName,
@@ -447,11 +436,7 @@ Deno.serve(async (req) => {
   })
 
   if (enqueueError) {
-    console.error('Failed to enqueue email', {
-      error: enqueueError,
-      templateName,
-      effectiveRecipient,
-    })
+    console.error('Failed to enqueue email', { templateName, code: 'mail_operation_failed' })
 
     await supabase.from('email_send_log').insert({
       message_id: messageId,
@@ -467,7 +452,7 @@ Deno.serve(async (req) => {
     })
   }
 
-  console.log('Transactional email enqueued', { templateName, effectiveRecipient })
+  console.log('Transactional email enqueued', { templateName })
 
   return new Response(
     JSON.stringify({ success: true, queued: true }),

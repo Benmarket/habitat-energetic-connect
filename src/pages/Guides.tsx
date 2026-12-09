@@ -34,7 +34,7 @@ const Guides = () => {
   const fetchGuides = async () => {
     try {
       const { data, error } = await supabase
-        .from("posts")
+        .from("public_posts")
         .select(`
           id,
           title,

@@ -54,7 +54,7 @@ const GuidesSection = () => {
       // Si pas de sélection admin, prendre les 4 guides les plus récents
       if (!featuredId && secondaryIds.length === 0) {
         const { data, error } = await supabase
-          .from("posts")
+          .from("public_posts")
           .select(`
             id,
             title,
@@ -94,7 +94,7 @@ const GuidesSection = () => {
         const allIds = [featuredId, ...secondaryIds].filter(Boolean) as string[];
         
         const { data, error } = await supabase
-          .from("posts")
+          .from("public_posts")
           .select(`
             id,
             title,

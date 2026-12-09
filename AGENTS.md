@@ -19,3 +19,7 @@
 - Leads (never newsletter subscribers) reach n8n via a database-queued outbound dispatch processed server-side; the dispatcher ignores request bodies, so no inbound API exposes lead data.
 - Apply email exclusions in the server dispatcher before any external request, including manual requeues; terminal dispatch errors prevent automatic retries without changing lead records.
 - Admin lead corrections insert a new lead via a super_admin RPC (copied_from in attribution) and never update the original, so data cannot be erased by mistake; copies skip auto-dispatch.
+
+- Public guide reads and static prerenders use the read-only public_posts projection; anonymous member content is bounded server-side, while authenticated editing keeps posts. This prevents hidden content leaking through alternate surfaces.
+- Serialize structured data with safeJson and user CSV cells with safeCsvCell; shared tests cover script termination and spreadsheet formula injection without altering stored text.
+- Constrain every static output path to its build root, and keep email click redirects on the canonical site to prevent stored path traversal and phishing.

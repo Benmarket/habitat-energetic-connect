@@ -1,0 +1,11 @@
+CREATE OR REPLACE FUNCTION public.member_guide_preview(body text) RETURNS text LANGUAGE sql IMMUTABLE SET search_path=public AS $$ SELECT CASE WHEN body IS NULL THEN NULL ELSE left(body, least(2500, greatest(0, floor(length(body)*0.30)::int))) END $$;
+REVOKE ALL ON FUNCTION public.member_guide_preview(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.member_guide_preview(text) TO anon,authenticated,service_role;
+DROP POLICY IF EXISTS "Public read access for published posts" ON public.posts;
+DROP POLICY IF EXISTS "Anyone can view published public posts" ON public.posts;
+CREATE POLICY "Anyone can view published public posts" ON public.posts FOR SELECT TO anon,authenticated USING (status='published' AND NOT coalesce(is_members_only,false));
+CREATE VIEW public.public_posts WITH (security_barrier=true) AS SELECT p.id,p.content_type,p.title,p.slug,p.excerpt,CASE WHEN p.is_members_only AND auth.uid() IS NULL THEN public.member_guide_preview(p.content) ELSE p.content END AS content,p.featured_image,p.author_id,p.status,p.published_at,p.created_at,p.updated_at,p.meta_title,p.meta_description,p.focus_keywords,p.scheduled_publish_at,p.source,CASE WHEN p.is_members_only AND auth.uid() IS NULL THEN NULL ELSE p.tldr END AS tldr,CASE WHEN p.is_members_only AND auth.uid() IS NULL THEN NULL ELSE p.faq END AS faq,p.hide_author,p.author_display_type,p.display_author_id,p.custom_author_name,p.is_members_only,p.guide_template,p.is_downloadable,p.download_count,p.template_colors,p.topline,p.topline_bg_color,p.topline_text_color,p.badge_image,p.target_audience,p.target_regions,p.generation_cost,p.guide_depth,p.guide_level,p.guide_duration,p.guide_objective,p.guide_options,p.legacy_slug FROM public.posts p WHERE p.status='published';
+REVOKE ALL ON public.public_posts FROM PUBLIC;
+GRANT SELECT ON public.public_posts TO anon,authenticated,service_role;
+COMMENT ON VIEW public.public_posts IS 'Read-only published posts; anonymous member-only content is a bounded preview, without FAQ or TLDR. Do not expose full member content through public service-role endpoints.';
+NOTIFY pgrst,'reload schema';

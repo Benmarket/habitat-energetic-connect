@@ -30,7 +30,7 @@ export default function LegacyPost() {
       const decoded = decodeURIComponent(legacySlug);
 
       const { data } = await supabase
-        .from("posts")
+        .from("public_posts")
         .select("slug, content_type, post_categories(categories(slug))")
         .eq("legacy_slug", decoded)
         .eq("status", "published")

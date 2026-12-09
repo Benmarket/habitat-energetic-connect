@@ -1,3 +1,4 @@
+import { safeCsvCell } from "@/lib/safe-content";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet";
@@ -119,7 +120,7 @@ export default function AdminNewsletter() {
         format(new Date(sub.subscribed_at), "dd/MM/yyyy HH:mm", { locale: fr }),
       ]),
     ]
-      .map((row) => row.join(","))
+      .map((row) => row.map(safeCsvCell).join(","))
       .join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });

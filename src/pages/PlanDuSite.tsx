@@ -99,7 +99,7 @@ const PlanDuSite = () => {
       try {
         // Fetch published posts
         const { data: posts, error: postsError } = await supabase
-          .from("posts")
+          .from("public_posts")
           .select("slug, content_type, post_categories(categories(slug))")
           .eq("status", "published")
           .order("updated_at", { ascending: false });

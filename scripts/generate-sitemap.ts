@@ -55,7 +55,7 @@ async function dynamicEntries(): Promise<SitemapEntry[]> {
   const entries: SitemapEntry[] = [];
 
   const posts = await rest(
-    "posts?select=slug,content_type,updated_at,published_at,post_categories(categories(slug))&status=eq.published",
+    "public_posts?select=slug,content_type,updated_at,published_at,post_categories(categories(slug))&status=eq.published",
   );
   for (const post of posts) {
     const lastmod = post.updated_at || post.published_at || undefined;
