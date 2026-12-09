@@ -1,5 +1,18 @@
 import { describe, it, expect } from 'vitest';
-import { buildLeadPayload, leadProduit } from '../../supabase/functions/_shared/lead-payload';
+import { buildLeadPayload, leadProduit, isLeadEmailExcluded } from '../../supabase/functions/_shared/lead-payload';
+
+describe('lead API email exclusion', () => {
+  it('blocks only addresses ending in .my.id, ignoring case and outer spaces', () => {
+    expect(isLeadEmailExcluded('prospect@domain.my.id')).toBe(true);
+    expect(isLeadEmailExcluded('  prospect@DOMAIN.MY.ID  ')).toBe(true);
+    expect(isLeadEmailExcluded('prospect@my.id')).toBe(false);
+    expect(isLeadEmailExcluded('prospect@domain.my.id.fr')).toBe(false);
+    expect(isLeadEmailExcluded('prospect.my.id@example.fr')).toBe(false);
+    expect(isLeadEmailExcluded('prospect@example.fr')).toBe(false);
+    expect(isLeadEmailExcluded(null)).toBe(false);
+    expect(isLeadEmailExcluded(undefined)).toBe(false);
+  });
+});
 
 describe('lead payload for n8n', () => {
   it('maps fields and marks source SITEPRIME', () => {

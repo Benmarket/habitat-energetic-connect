@@ -5,6 +5,11 @@ type Sim = { reference?: string; snapshot?: { inputs?: Record<string, unknown>; 
 
 const s = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
+/** Applies to every dispatch path, including manual sends and retries. */
+export function isLeadEmailExcluded(email?: string | null): boolean {
+  return (email ?? '').trim().toLowerCase().endsWith('.my.id');
+}
+
 const NEED_LABELS: [RegExp, string][] = [
   [/solaire|photovolta/, 'Solaire'], [/batterie/, 'Batterie'], [/pompe|chauffage|pac/, 'Pompe à chaleur'],
   [/isolation/, 'Isolation'], [/ballon|ceau/, 'Ballon thermodynamique'], [/renovation|rénovation/, 'Rénovation globale'], [/clim/, 'Climatisation'],

@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { buildLeadPayload } from '../_shared/lead-payload.ts';
+import { buildLeadPayload, isLeadEmailExcluded } from '../_shared/lead-payload.ts';
 // Processes queued leads only; the request body is ignored, so callers cannot choose what is sent.
 const WEBHOOK = 'https://n8n.digital-core.cloud/webhook/frh/vendors/lead';
 Deno.serve(async () => {
@@ -12,6 +12,12 @@ Deno.serve(async () => {
     const { data: claimed } = await db.from('lead_dispatches').update({ status: 'sending', updated_at: new Date().toISOString() }).eq('id', row.id).in('status', ['pending', 'failed']).select('id');
     if (!claimed?.length) continue;
     const { data: lead } = await db.from('leads').select('first_name,last_name,email,phone,postal_code,city,needs,attribution,consent').eq('id', row.lead_id).single();
+    if (isLeadEmailExcluded(lead?.email)) {
+      // Exhaust automatic retries; manual requeues still pass through this guard.
+      // Only dispatch metadata changes: keep the lead itself intact.
+      await db.from('lead_dispatches').update({ status: 'failed', attempts: 6, last_error: 'Envoi bloqué : adresse email se terminant par .my.id.', response_status: null, updated_at: new Date().toISOString() }).eq('id', row.id);
+      continue;
+    }
     const { data: sim } = await db.from('solar_simulations').select('reference, snapshot').eq('lead_id', row.lead_id).order('created_at', { ascending: false }).limit(1).maybeSingle();
     const vid = (lead?.attribution as Record<string, unknown> | null)?.visitor_id;
     const { data: views } = typeof vid === 'string' ? await db.from('page_views').select('country').eq('visitor_id', vid).not('country', 'is', null).limit(20) : { data: [] };
