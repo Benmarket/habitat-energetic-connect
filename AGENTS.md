@@ -23,3 +23,4 @@
 - Public guide reads and static prerenders use the read-only public_posts projection; anonymous member content is bounded server-side, while authenticated editing keeps posts. This prevents hidden content leaking through alternate surfaces.
 - Serialize structured data with safeJson and user CSV cells with safeCsvCell; shared tests cover script termination and spreadsheet formula injection without altering stored text.
 - Constrain every static output path to its build root, and keep email click redirects on the canonical site to prevent stored path traversal and phishing.
+- Newsletter subscriptions are double opt-in: clients insert only pending rows (RLS-enforced) and only server functions confirm via a single-use hashed token, preventing third-party sign-ups.

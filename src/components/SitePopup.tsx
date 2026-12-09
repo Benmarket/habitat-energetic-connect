@@ -409,9 +409,12 @@ export default function SitePopup() {
           });
 
         if (error) throw error;
-        
+
+        supabase.functions
+          .invoke("newsletter-welcome", { body: { email: email.trim().toLowerCase() } })
+          .catch(() => {});
         setIsSuccess(true);
-        toast.success("Inscription réussie !");
+        toast.success("Presque fini : confirmez votre inscription via l'email reçu.");
         // Ne pas fermer automatiquement : l'utilisateur ferme via la croix / bouton
       } else if (form.form_identifier === "guide-download") {
         // Cas spécial : téléchargement de guide

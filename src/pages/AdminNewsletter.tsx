@@ -40,6 +40,24 @@ interface Subscriber {
   source: string;
   subscribed_at: string;
   unsubscribed_at: string | null;
+  confirmation_required: boolean;
+  confirmed_at: string | null;
+  confirmation_email_sent_at: string | null;
+  confirmation_email_status: string;
+}
+
+const fmt = (d: string) => format(new Date(d), "dd/MM/yyyy HH:mm", { locale: fr });
+
+function mailLabel(s: Subscriber): string {
+  if (!s.confirmation_required) return "Non demandé (inscription antérieure)";
+  if (s.confirmation_email_status === "sent") return `Envoyé${s.confirmation_email_sent_at ? ` le ${fmt(s.confirmation_email_sent_at)}` : ""}`;
+  if (s.confirmation_email_status === "failed") return "Échec d'envoi";
+  return "En attente d'envoi";
+}
+
+function confirmedLabel(s: Subscriber): string {
+  if (!s.confirmation_required) return "Inscription antérieure";
+  return s.confirmed_at ? `Oui (${fmt(s.confirmed_at)})` : "Non";
 }
 
 export default function AdminNewsletter() {
@@ -112,12 +130,14 @@ export default function AdminNewsletter() {
 
   const handleExportCSV = () => {
     const csvContent = [
-      ["Email", "Statut", "Source", "Date d'inscription"],
+      ["Email", "Statut", "Source", "Date d'inscription", "Mail de confirmation", "Confirmé"],
       ...filteredSubscribers.map((sub) => [
         sub.email,
         sub.status === "active" ? "Actif" : "Désinscrit",
         sub.source,
         format(new Date(sub.subscribed_at), "dd/MM/yyyy HH:mm", { locale: fr }),
+        mailLabel(sub),
+        confirmedLabel(sub),
       ]),
     ]
       .map((row) => row.map(safeCsvCell).join(","))
@@ -239,13 +259,15 @@ export default function AdminNewsletter() {
                         <TableHead>Statut</TableHead>
                         <TableHead>Source</TableHead>
                         <TableHead>Date d'inscription</TableHead>
+                        <TableHead>Mail de confirmation</TableHead>
+                        <TableHead>Confirmé</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {filteredSubscribers.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center text-muted-foreground">
+                          <TableCell colSpan={7} className="text-center text-muted-foreground">
                             Aucun abonné trouvé
                           </TableCell>
                         </TableRow>
@@ -269,6 +291,20 @@ export default function AdminNewsletter() {
                               {format(new Date(subscriber.subscribed_at), "dd/MM/yyyy HH:mm", {
                                 locale: fr,
                               })}
+                            </TableCell>
+                            <TableCell className="text-sm">{mailLabel(subscriber)}</TableCell>
+                            <TableCell>
+                              <span
+                                className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                  !subscriber.confirmation_required
+                                    ? "bg-gray-100 text-gray-700"
+                                    : subscriber.confirmed_at
+                                      ? "bg-green-100 text-green-800"
+                                      : "bg-amber-100 text-amber-800"
+                                }`}
+                              >
+                                {confirmedLabel(subscriber)}
+                              </span>
                             </TableCell>
                             <TableCell className="text-right">
                               <AlertDialog>

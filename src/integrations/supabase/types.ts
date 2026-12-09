@@ -1848,6 +1848,11 @@ export type Database = {
       newsletter_subscribers: {
         Row: {
           attribution: Json | null
+          confirmation_email_sent_at: string | null
+          confirmation_email_status: string
+          confirmation_required: boolean
+          confirmation_token_hash: string | null
+          confirmed_at: string | null
           consent: Json | null
           created_at: string
           email: string
@@ -1861,6 +1866,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           attribution?: Json | null
+          confirmation_email_sent_at?: string | null
+          confirmation_email_status?: string
+          confirmation_required?: boolean
+          confirmation_token_hash?: string | null
+          confirmed_at?: string | null
           consent?: Json | null
           created_at?: string
           email: string
@@ -1873,6 +1883,11 @@ export type Database = {
         }
         Update: {
           attribution?: Json | null
+          confirmation_email_sent_at?: string | null
+          confirmation_email_status?: string
+          confirmation_required?: boolean
+          confirmation_token_hash?: string | null
+          confirmed_at?: string | null
           consent?: Json | null
           created_at?: string
           email?: string

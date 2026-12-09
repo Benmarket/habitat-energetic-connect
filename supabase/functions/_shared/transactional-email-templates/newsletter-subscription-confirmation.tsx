@@ -45,6 +45,8 @@ interface Props {
   recipientEmail?: string
   /** Per-recipient unsubscribe proof token */
   unsubscribeToken?: string
+  /** Personal double opt-in link */
+  confirmUrl?: string
 }
 
 const NEWSLETTER_UNSUB_PATH = '/newsletter/desinscription'
@@ -152,6 +154,7 @@ const NewsletterSubscriptionConfirmationEmail = ({
   articles = [],
   recipientEmail,
   unsubscribeToken,
+  confirmUrl,
 }: Props) => {
   const unsubUrl = `${BRAND.siteUrl}${NEWSLETTER_UNSUB_PATH}${
     recipientEmail ? `?email=${encodeURIComponent(recipientEmail)}` : ''
@@ -168,7 +171,7 @@ const NewsletterSubscriptionConfirmationEmail = ({
         <meta charSet="utf-8" />
       </Head>
       <Preview>
-        💚 Bienvenue dans la newsletter Prime Énergies — voici de quoi commencer
+        Confirmez votre inscription à la newsletter Prime Énergies
       </Preview>
       <Body style={main}>
         <table
@@ -205,7 +208,7 @@ const NewsletterSubscriptionConfirmationEmail = ({
                             textAlign: 'center',
                           }}
                         >
-                          💚 Newsletter — Bienvenue à bord
+                          💚 Newsletter — Confirmation
                         </Text>
                       </td>
                     </tr>
@@ -217,14 +220,35 @@ const NewsletterSubscriptionConfirmationEmail = ({
                     <tr>
                       <td style={{ padding: '32px 40px 8px 40px' }}>
                         <Heading as="h1" style={{ ...h1, margin: '0 0 12px' }}>
-                          Merci pour votre inscription {firstName ? `, ${firstName}` : ''} 🎉
+                          Confirmez votre inscription{firstName ? `, ${firstName}` : ''}
                         </Heading>
-                        <Text style={{ ...text, margin: 0 }}>
-                          Vous êtes désormais abonné(e) à la newsletter de{' '}
+                        <Text style={{ ...text, margin: '0 0 20px' }}>
+                          Vous avez demandé à recevoir la newsletter de{' '}
                           <strong style={strongAccent}>{BRAND.siteName}</strong>.
-                          Chaque semaine, nous partagerons avec vous des conseils
-                          concrets, des actualités et des astuces pour réussir
-                          votre projet de rénovation énergétique.
+                          Pour activer votre inscription, cliquez sur le bouton
+                          ci-dessous. Sans confirmation, vous ne recevrez pas
+                          nos lettres d'information.
+                        </Text>
+                        {confirmUrl && (
+                          <Button
+                            href={confirmUrl}
+                            style={{
+                              backgroundColor: BRAND.primary,
+                              color: '#ffffff',
+                              padding: '13px 26px',
+                              borderRadius: '8px',
+                              fontSize: '15px',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              display: 'inline-block',
+                            }}
+                          >
+                            Je confirme mon inscription
+                          </Button>
+                        )}
+                        <Text style={{ ...text, fontSize: '13px', color: BRAND.textMuted, margin: '16px 0 0' }}>
+                          Ce n'est pas vous ? Ignorez simplement ce message :
+                          l'adresse ne sera pas inscrite.
                         </Text>
                       </td>
                     </tr>
@@ -287,7 +311,7 @@ const NewsletterSubscriptionConfirmationEmail = ({
                     <tr>
                       <td style={footerSection}>
                         <Text style={footerText}>
-                          Vous recevez cet email car vous venez de vous abonner
+                          Vous recevez cet email suite à une demande d'inscription
                           à la <strong>newsletter</strong> de{' '}
                           <Link href={BRAND.siteUrl} style={footerLink}>
                             prime-energies.fr
@@ -323,11 +347,12 @@ const NewsletterSubscriptionConfirmationEmail = ({
 
 export const template = {
   component: NewsletterSubscriptionConfirmationEmail,
-  subject: '💚 Bienvenue dans la newsletter Prime Énergies',
+  subject: 'Confirmez votre inscription à la newsletter Prime Énergies',
   displayName: 'Newsletter — Confirmation d\'inscription',
   previewData: {
     firstName: 'Marie',
     recipientEmail: 'marie@example.com',
+    confirmUrl: 'https://prime-energies.fr/newsletter/confirmer?token=exemple',
     articles: [
       {
         title: "Panneaux solaires : pourquoi la prime à l'autoconsommation vient-elle de disparaître ?",

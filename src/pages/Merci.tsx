@@ -51,7 +51,7 @@ const Merci = () => {
     return (
       <>
         <Helmet>
-          <title>Inscription confirmée - Newsletter Prime-Energies</title>
+          <title>Confirmez votre inscription - Newsletter Prime-Energies</title>
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
         
@@ -63,10 +63,10 @@ const Merci = () => {
               {/* Message principal Newsletter */}
               <div className="text-center mb-4">
                 <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1">
-                  Bienvenue dans notre communauté ! 🎉
+                  Plus qu'une étape ! 📩
                 </h1>
                 <p className="text-base text-muted-foreground">
-                  Votre inscription à la newsletter a bien été confirmée.
+                  Cliquez sur le lien reçu par email pour confirmer votre inscription à la newsletter.
                 </p>
               </div>
 
@@ -82,7 +82,7 @@ const Merci = () => {
                         <CheckCircle2 className="w-8 h-8 text-green-500 bg-white rounded-full" />
                       </div>
                     </div>
-                    <p className="text-lg md:text-xl font-semibold text-foreground">Newsletter activée</p>
+                    <p className="text-lg md:text-xl font-semibold text-foreground">Confirmation en attente</p>
                     {subscriberEmail && (
                       <p className="text-sm text-muted-foreground mt-1">{subscriberEmail}</p>
                     )}
@@ -264,7 +264,7 @@ const Merci = () => {
                       <div>
                         <h3 className="font-medium text-foreground text-sm">Confirmation par email</h3>
                         <p className="text-xs text-muted-foreground">
-                          Un email de confirmation vient de vous être envoyé. Pensez à vérifier vos spams si besoin.
+                          Un email de confirmation vient de vous être envoyé : cliquez sur le lien pour activer la newsletter. Pensez à vérifier vos spams si besoin.
                         </p>
                       </div>
                     </div>

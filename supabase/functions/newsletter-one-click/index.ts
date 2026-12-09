@@ -65,7 +65,12 @@ Deno.serve(async (req) => {
     } else {
       // reactivate
       await admin.from('newsletter_subscribers')
-        .update({ status: 'active', unsubscribed_at: null })
+        .update({
+          status: 'active', unsubscribed_at: null,
+          confirmation_required: true, confirmed_at: null,
+          confirmation_token_hash: null, confirmation_email_sent_at: null,
+          confirmation_email_status: 'pending',
+        })
         .eq('email', email)
     }
   } else {
@@ -80,7 +85,7 @@ Deno.serve(async (req) => {
       },
     })
     if (insErr) {
-      console.error('[newsletter-one-click] insert failed', insErr)
+      console.error('[newsletter-one-click] insert failed', insErr.code)
       return new Response(JSON.stringify({ error: 'insert_failed' }), {
         status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       })

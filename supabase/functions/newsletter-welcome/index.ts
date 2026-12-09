@@ -88,18 +88,39 @@ Deno.serve(async (req) => {
     })
   }
 
-  // Confirm the subscriber actually exists & is active — anti-abuse
+  // Only a fresh, unconfirmed subscription gets ONE confirmation email:
+  // re-calling this endpoint cannot spam an address.
   const { data: sub } = await admin
     .from('newsletter_subscribers')
-    .select('email, status')
+    .select('id, email, status, confirmation_required, confirmed_at, confirmation_email_sent_at')
     .eq('email', email)
     .maybeSingle()
-  if (!sub || sub.status !== 'active') {
-    return new Response(JSON.stringify({ error: 'not_subscribed' }), {
+  if (!sub || sub.status !== 'active' || !sub.confirmation_required
+    || sub.confirmed_at || sub.confirmation_email_sent_at) {
+    return new Response(JSON.stringify({ error: 'not_pending' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
+
+  const rawToken = Array.from(crypto.getRandomValues(new Uint8Array(32)))
+    .map((b) => b.toString(16).padStart(2, '0')).join('')
+  const tokenHash = Array.from(new Uint8Array(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawToken)),
+  )).map((b) => b.toString(16).padStart(2, '0')).join('')
+  const { data: claimed } = await admin
+    .from('newsletter_subscribers')
+    .update({ confirmation_token_hash: tokenHash, confirmation_email_sent_at: new Date().toISOString() })
+    .eq('id', sub.id)
+    .is('confirmation_email_sent_at', null)
+    .select('id')
+  if (!claimed || claimed.length === 0) {
+    return new Response(JSON.stringify({ error: 'not_pending' }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+  const confirmUrl = `${SITE_URL}/newsletter/confirmer?token=${rawToken}`
 
   // Fetch 3 latest published articles
   const { data: posts } = await admin
@@ -131,18 +152,23 @@ Deno.serve(async (req) => {
       body: {
         templateName: 'newsletter-subscription-confirmation',
         recipientEmail: email,
-        idempotencyKey: `newsletter-welcome-${email}`,
+        idempotencyKey: `newsletter-confirm-${sub.id}`,
         templateData: {
           firstName: body.firstName,
           recipientEmail: email,
           articles,
+          confirmUrl,
         },
       },
     },
   )
 
+  await admin.from('newsletter_subscribers')
+    .update({ confirmation_email_status: sendErr ? 'failed' : 'sent' })
+    .eq('id', sub.id)
+
   if (sendErr) {
-    console.error('[newsletter-welcome] send failed', sendErr)
+    console.error('[newsletter-welcome] send failed')
     return new Response(JSON.stringify({ error: 'send_failed' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
