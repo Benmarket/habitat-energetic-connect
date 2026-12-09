@@ -4,13 +4,12 @@
 // Always returns the same generic response to avoid account enumeration.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { accountEmailOrigin } from '../_shared/security-policy.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
-
-const DEFAULT_ORIGIN = 'https://prime-energies.fr'
 
 function generateToken(): string {
   const bytes = new Uint8Array(32)
@@ -50,8 +49,8 @@ Deno.serve(async (req) => {
     })
   }
 
-  const rawEmail = (body.email || '').trim().toLowerCase()
-  const origin = body.siteOrigin || DEFAULT_ORIGIN
+  const rawEmail = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const origin = accountEmailOrigin(body?.siteOrigin)
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null
 
   // Email format check (light, just to bail early)

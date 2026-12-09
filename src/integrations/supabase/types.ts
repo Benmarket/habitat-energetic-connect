@@ -1545,6 +1545,22 @@ export type Database = {
           },
         ]
       }
+      lead_dispatch_credentials: {
+        Row: {
+          singleton: boolean
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          singleton?: boolean
+          token?: string
+        }
+        Update: {
+          singleton?: boolean
+          token?: string
+        }
+        Relationships: []
+      }
       lead_dispatches: {
         Row: {
           attempts: number

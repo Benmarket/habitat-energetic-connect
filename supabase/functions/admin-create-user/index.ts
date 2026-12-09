@@ -2,6 +2,7 @@
 // Admin only. Creates a new user account from the admin UI (Gestion utilisateurs).
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { canManageAccounts } from '../_shared/security-policy.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -37,14 +38,13 @@ Deno.serve(async (req) => {
     })
   }
 
-  const admin = createClient(supabaseUrl, serviceKey)
-  const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', userRes.user.id)
-  const isAdmin = (roles || []).some((r: any) => r.role === 'admin' || r.role === 'super_admin')
-  if (!isAdmin) {
+  const { data: roles, error: roleError } = await userClient.from('user_roles').select('role').eq('user_id', userRes.user.id)
+  if (roleError || !canManageAccounts((roles || []).map(r => r.role))) {
     return new Response(JSON.stringify({ error: 'forbidden' }), {
       status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
+  const admin = createClient(supabaseUrl, serviceKey)
 
   let body: { email?: string; password?: string; firstName?: string; lastName?: string; phone?: string; role?: string; accountType?: string }
   try { body = await req.json() } catch {
@@ -53,8 +53,10 @@ Deno.serve(async (req) => {
     })
   }
 
-  const { email, password, firstName, lastName, phone, role, accountType } = body
-  if (!email || !password || password.length < 8 || !/[A-Z]/.test(password)) {
+  const { email, password, firstName, lastName, phone, role, accountType } = body ?? {}
+  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof password !== 'string' || password.length < 8 || !/[A-Z]/.test(password) ||
+      (role !== undefined && !['user', 'admin', 'super_admin', 'moderator', 'member'].includes(role))) {
     return new Response(JSON.stringify({ error: 'invalid_input', message: 'Email + mot de passe (8 car. min, 1 maj.) requis.' }), {
       status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })

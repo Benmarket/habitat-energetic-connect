@@ -5,6 +5,7 @@
 // then invokes send-transactional-email.
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { accountEmailOrigin } from '../_shared/security-policy.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -30,8 +31,6 @@ interface RequestBody {
   guideSlug?: string
 }
 
-const DEFAULT_ORIGIN = 'https://prime-energies.fr'
-
 // Cryptographically random hex token (32 bytes)
 function generateToken(): string {
   const bytes = new Uint8Array(32)
@@ -50,6 +49,11 @@ async function sha256Hex(input: string): Promise<string> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
+  }
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'method_not_allowed' }), {
+      status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -99,15 +103,17 @@ Deno.serve(async (req) => {
     })
   }
 
-  const { formIdentifier, submissionId, recipient, requestSummary, formLabel, guideTitle, guideSlug } = body
-  const origin = body.siteOrigin || DEFAULT_ORIGIN
-
-  if (!formIdentifier || !recipient?.email) {
+  if (!body || typeof body.formIdentifier !== 'string' || !body.formIdentifier ||
+      typeof body.recipient?.email !== 'string' ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.recipient.email) ||
+      body.recipient.email.length > 254) {
     return new Response(JSON.stringify({ error: 'Missing formIdentifier or recipient.email' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   }
+  const { formIdentifier, submissionId, recipient, requestSummary, formLabel, guideTitle, guideSlug } = body
+  const origin = accountEmailOrigin(body.siteOrigin)
 
   // 1) Read form config — only act if confirmation email is enabled
   const { data: form, error: formErr } = await admin
@@ -166,7 +172,6 @@ Deno.serve(async (req) => {
     } else {
       userExists = existsData === true
     }
-    console.log(`[send-form-confirmation] email=${normalizedEmail} userExists=${userExists}`)
   } catch (e) {
     console.warn('[send-form-confirmation] user existence check failed:', e)
   }
@@ -187,25 +192,14 @@ Deno.serve(async (req) => {
 
   // Partenaires : template dédié B2B, jamais de magic link espace membre
   if (isPartnerApplication) {
-    // Récupère les données spécifiques depuis form_submissions si dispo
-    let partnerData: Record<string, any> = {}
-    if (submissionId) {
-      const { data: sub } = await admin
-        .from('form_submissions')
-        .select('data')
-        .eq('id', submissionId)
-        .maybeSingle()
-      if (sub?.data) partnerData = sub.data as Record<string, any>
-    }
-
+    // Public confirmations may echo submitted fields, never read a private
+    // submission by its ID. The existing requestSummary contains company,
+    // intervention zone and work types, preserving the applicant's recap.
     const partnerTemplateData = {
-      firstName: recipient.firstName || partnerData.prenom,
-      lastName: recipient.lastName || partnerData.nom,
+      firstName: recipient.firstName,
+      lastName: recipient.lastName,
       email: recipient.email,
-      phone: recipient.phone || partnerData.telephone,
-      companyName: partnerData.raison_sociale,
-      zone: partnerData.zone_intervention,
-      workTypes: Array.isArray(partnerData.types_travaux) ? partnerData.types_travaux : undefined,
+      phone: recipient.phone,
       formLabel: formLabel || form?.name || 'votre candidature partenaire',
       requestSummary,
     }

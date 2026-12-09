@@ -1,5 +1,11 @@
 # Consentements des formulaires
 
+# Protections prioritaires après audit
+- [x] Fixer la destination des liens de compte et empêcher la lecture de candidatures privées par les confirmations publiques.
+- [x] Réserver la création de comptes aux super-administrateurs.
+- [x] Protéger le déclenchement n8n tout en conservant les automatismes, sans renvoyer les prospects déjà envoyés.
+- [x] Tester les refus d’accès déployés et les parcours autorisés en simulation, déployer les protections et recontrôler les droits.
+
 # Métadonnées de l’accueil
 - [x] Raccorder les paramètres généraux au HTML initial et à l’accueil avec une version unique par publication.
 - [x] Appliquer la méta-description choisie et expliquer quand les réglages deviennent publics.

@@ -1,4 +1,8 @@
 # Architecture rules
+- Account email links always use the canonical site origin, never a caller-selected host, to keep activation and recovery tokens on-site.
+- Public partner confirmations echo submitted fields only and never read private submissions by identifier, preventing recipient substitution from leaking stored data.
+- Account creation checks the caller's server-verified super-admin role using their own client before privileged writes, matching the administration access rule.
+- Lead dispatch verifies an internal database-generated capability before accessing leads; only the server and database triggers can read it, preserving automatic and manual queue processing without public triggering.
 - Header, mobile menu and footer section links use the shared navigation resolver and configured homepage anchors to prevent viewport-specific broken destinations.
 - Solar PDF export prints a snapshot of the rendered report and SVG charts in an isolated document, without recalculating values, to keep screen and paper consistent.
 - Optional solar roof previews have an error boundary so a failed media download cannot interrupt lead capture or calculations.

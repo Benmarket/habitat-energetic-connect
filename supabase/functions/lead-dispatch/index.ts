@@ -1,11 +1,20 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { buildLeadPayload, isLeadEmailExcluded } from '../_shared/lead-payload.ts';
+import { validDispatchCredentialShape, matchesDispatchCredential } from '../_shared/security-policy.ts';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 // Processes queued leads only; the request body is ignored, so callers cannot choose what is sent.
 const WEBHOOK = 'https://n8n.digital-core.cloud/webhook/frh/vendors/lead';
-Deno.serve(async () => {
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const respond = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  if (req.method !== 'POST') return respond({ error: 'method_not_allowed' }, 405);
+  const credential = req.headers.get('x-lead-dispatch-token');
+  if (!validDispatchCredentialShape(credential)) return respond({ error: 'unauthorized' }, 401);
   const url = Deno.env.get('SUPABASE_URL'); const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'); const vendorKey = Deno.env.get('N8N_VENDOR_KEY');
-  if (!url || !key || !vendorKey) return new Response('unavailable', { status: 503 });
+  if (!url || !key || !vendorKey) return respond({ error: 'unavailable' }, 503);
   const db = createClient(url, key, { auth: { persistSession: false } });
+  const { data: capability, error: capabilityError } = await db.from('lead_dispatch_credentials').select('token').eq('singleton', true).single();
+  if (capabilityError || !capability?.token || !matchesDispatchCredential(credential, capability.token)) return respond({ error: 'unauthorized' }, 401);
   const { data: rows } = await db.from('lead_dispatches').select('id, lead_id, attempts').in('status', ['pending', 'failed']).lt('attempts', 6).order('created_at').limit(100);
   let sent = 0;
   for (const row of rows ?? []) {
@@ -31,5 +40,5 @@ Deno.serve(async () => {
     if (err) console.error(`n8n dispatch failed [${status}]: ${err}`); else sent++;
     await db.from('lead_dispatches').update({ status: err ? 'failed' : 'sent', attempts: row.attempts + 1, last_error: err, response_status: status || null, source_label: source, produit, sent_at: err ? null : new Date().toISOString(), updated_at: new Date().toISOString() }).eq('id', row.id);
   }
-  return new Response(JSON.stringify({ processed: rows?.length ?? 0, sent }), { headers: { 'Content-Type': 'application/json' } });
+  return respond({ processed: rows?.length ?? 0, sent });
 });
