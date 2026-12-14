@@ -3444,6 +3444,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      lead_form_name: { Args: { p_lead_id: string }; Returns: string }
       mark_abandoned_conversations: {
         Args: Record<PropertyKey, never>
         Returns: undefined

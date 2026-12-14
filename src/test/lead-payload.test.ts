@@ -58,3 +58,14 @@ describe('phone with dialing code', () => {
   });
   it('displays readably', () => expect(phoneDisplay('0694233963')).toBe('+594 694 23 39 63'));
 });
+
+describe('form name', () => {
+  it('sends the origin form name to n8n', () => {
+    const { payload } = buildLeadPayload({ email: 'a@b.fr', attribution: {} }, null, 'K', [], 'Formulaire Footer - Prime Énergie');
+    expect(payload.form).toBe('Formulaire Footer - Prime Énergie');
+    expect(payload.observation).toContain('Formulaire : Formulaire Footer - Prime Énergie');
+  });
+  it('falls back to the popup name', () => {
+    expect(buildLeadPayload({ attribution: { popup_name: 'Popup PAC' } }, null, 'K').payload.form).toBe('Popup PAC');
+  });
+});

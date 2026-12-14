@@ -16,7 +16,7 @@ type Candidate = {
   id: string; first_name: string | null; last_name: string | null; email: string | null; phone: string | null; postal_code: string | null; city: string | null;
   needs: string[] | null; attribution: Record<string, unknown> | null; consent: Record<string, unknown> | null; created_at: string;
   sim: { reference?: string; device_type?: string | null; browser?: string | null; ip_address?: string | null; snapshot?: { inputs?: Record<string, unknown>; optimal?: Record<string, unknown> } } | null;
-  address?: string | null; property_type?: string | null; is_owner?: boolean | null; lead_status?: string | null; notes?: string | null; updated_at?: string; dup_count?: number; countries?: string[] | null;
+  address?: string | null; property_type?: string | null; is_owner?: boolean | null; lead_status?: string | null; notes?: string | null; updated_at?: string; dup_count?: number; countries?: string[] | null; form_name?: string | null;
   dispatch_status: string | null; last_error: string | null; response_status: number | null; sent_at: string | null;
 };
 const STATUS: Record<string, string> = { sent: "Envoyé", failed: "En échec", pending: "En attente", sending: "En cours" };
@@ -156,7 +156,7 @@ export function LeadDispatchPicker({ title = "Envoyer des prospects manuellement
 
   const toggle = (id: string) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allChecked = rows.length > 0 && rows.every(r => selected.has(r.id));
-  const preview = open ? buildLeadPayload(open, open.sim, "•••• (clé chiffrée)", open.countries ?? []) : null;
+  const preview = open ? buildLeadPayload(open, open.sim, "•••• (clé chiffrée)", open.countries ?? [], open.form_name) : null;
 
   return (
     <Card>
