@@ -80,6 +80,7 @@
 - [x] Enregistrer le brouillon sourcé avec tableau, image, FAQ unique et appel au simulateur.
 - [x] Reformuler les affirmations trop catégoriques pour distinguer faits datés, limites et hypothèses.
 - [x] Recontrôler le brouillon, ses métadonnées et sa FAQ sans le publier.
+- [x] Livrer la version finale sans champs à compléter, puis la vérifier dans l’administration sans la publier.
 
 # Alertes suivantes après audit
 - [x] Protéger le contenu intégral des guides tout en conservant le début et le flou sans compte, puis contrôler visiteurs et membres.
