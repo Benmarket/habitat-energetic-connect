@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountEmailOrigin, canManageAccounts, validDispatchCredentialShape, matchesDispatchCredential } from '../../supabase/functions/_shared/security-policy';
+import { accountEmailOrigin, canManageAccounts, validDispatchCredentialShape, matchesDispatchCredential, signupInvitationsEnabled } from '../../supabase/functions/_shared/security-policy';
 
 describe('priority security rules', () => {
   it('keeps account tokens on the official site whatever origin is supplied', () => {
@@ -20,5 +20,10 @@ describe('priority security rules', () => {
     expect(matchesDispatchCredential('b' + 'a'.repeat(63), fixture)).toBe(false);
     expect(matchesDispatchCredential('a'.repeat(63) + 'b', fixture)).toBe(false);
     expect(matchesDispatchCredential('', '')).toBe(false);
+  });
+  it('closes existing activation links when signup invitations are disabled', () => {
+    expect(signupInvitationsEnabled({ signup: false, existing: true })).toBe(false);
+    expect(signupInvitationsEnabled({ signup: true })).toBe(true);
+    expect(signupInvitationsEnabled(null)).toBe(true);
   });
 });

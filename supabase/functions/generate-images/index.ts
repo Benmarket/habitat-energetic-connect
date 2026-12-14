@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.81.1';
 import { requireAuth } from "../_shared/auth.ts";
+import { isOwnedMediaImageSource } from "../_shared/image-source-security.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,7 +16,7 @@ serve(async (req) => {
 
   try {
     // 🔒 Strict JWT + admin role check
-    const auth = await requireAuth(req, { corsHeaders, requireAdmin: true });
+    const auth = await requireAuth(req, { corsHeaders, requireSuperAdmin: true });
     if (!auth.ok) return auth.response;
     const { userId, supabaseAdmin } = auth;
 
@@ -41,6 +42,13 @@ serve(async (req) => {
     };
 
     const isEdit = mode === 'edit' && !!sourceImageUrl && !!editInstructions;
+
+    if (isEdit && !isOwnedMediaImageSource(sourceImageUrl, Deno.env.get('SUPABASE_URL') || '')) {
+      return new Response(
+        JSON.stringify({ success: false, error: "La retouche est limitée aux images de votre médiathèque." }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     if (!isEdit && (!imageDescriptions || imageDescriptions.length === 0)) {
       throw new Error('Au moins une description d\'image est requise');

@@ -22,6 +22,7 @@ export type AuthResult = AuthOk | AuthFail;
 
 export interface AuthOptions {
   requireAdmin?: boolean;
+  requireSuperAdmin?: boolean;
   corsHeaders: Record<string, string>;
 }
 
@@ -33,7 +34,7 @@ function jsonResp(body: unknown, status: number, corsHeaders: Record<string, str
 }
 
 export async function requireAuth(req: Request, opts: AuthOptions): Promise<AuthResult> {
-  const { corsHeaders, requireAdmin = false } = opts;
+  const { corsHeaders, requireAdmin = false, requireSuperAdmin = false } = opts;
 
   const authHeader = req.headers.get("Authorization") || req.headers.get("authorization");
   if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
@@ -85,7 +86,7 @@ export async function requireAuth(req: Request, opts: AuthOptions): Promise<Auth
 
   const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
-  if (requireAdmin) {
+  if (requireAdmin || requireSuperAdmin) {
     const { data: roles, error: roleError } = await supabaseAdmin
       .from("user_roles")
       .select("role")
@@ -93,9 +94,10 @@ export async function requireAuth(req: Request, opts: AuthOptions): Promise<Auth
     if (roleError) {
       return { ok: false, response: jsonResp({ error: "Erreur de vérification du rôle" }, 500, corsHeaders) };
     }
-    const isAdmin = (roles || []).some((r: any) => r.role === "admin" || r.role === "super_admin");
-    if (!isAdmin) {
-      return { ok: false, response: jsonResp({ error: "Accès réservé aux administrateurs" }, 403, corsHeaders) };
+    const isSuperAdmin = (roles || []).some((r: any) => r.role === "super_admin");
+    const isAdmin = isSuperAdmin || (roles || []).some((r: any) => r.role === "admin");
+    if ((requireSuperAdmin && !isSuperAdmin) || (!requireSuperAdmin && requireAdmin && !isAdmin)) {
+      return { ok: false, response: jsonResp({ error: requireSuperAdmin ? "Accès réservé aux super-administrateurs" : "Accès réservé aux administrateurs" }, 403, corsHeaders) };
     }
   }
 

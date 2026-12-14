@@ -86,16 +86,22 @@ function computeFingerprint(): string {
   }
 }
 
+function createSessionKey(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function getOrCreateSessionKey(): string {
   try {
     let k = localStorage.getItem(STORAGE_KEY);
-    if (!k) {
-      k = `sk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    if (!k || !/^[a-f0-9]{64}$/.test(k)) {
+      k = createSessionKey();
       localStorage.setItem(STORAGE_KEY, k);
     }
     return k;
   } catch {
-    return `sk_${Math.random().toString(36).slice(2)}`;
+    return createSessionKey();
   }
 }
 
@@ -120,6 +126,7 @@ interface UseSimulatorTrackingOptions {
 
 export function useSimulatorTracking({ simulatorId, totalSteps, stepLabels = [] }: UseSimulatorTrackingOptions) {
   const sessionIdRef = useRef<string | null>(null);
+  const sessionKeyRef = useRef<string | null>(null);
   const maxStepRef = useRef<number>(0);
   const completedRef = useRef<boolean>(false);
   const startedRef = useRef<boolean>(false);
@@ -127,7 +134,7 @@ export function useSimulatorTracking({ simulatorId, totalSteps, stepLabels = [] 
   const call = useCallback(async (payload: Record<string, unknown>) => {
     try {
       const { data, error } = await supabase.functions.invoke("track-simulator", {
-        body: { simulator_id: simulatorId, ...payload },
+        body: { simulator_id: simulatorId, session_key: sessionKeyRef.current, ...payload },
       });
       if (error) {
         console.warn("[tracking] call failed", error);
@@ -147,6 +154,7 @@ export function useSimulatorTracking({ simulatorId, totalSteps, stepLabels = [] 
 
     const init = async () => {
       const session_key = getOrCreateSessionKey();
+      sessionKeyRef.current = session_key;
       const referrer_url = document.referrer || null;
       const utm = parseUtm();
       const data = await call({
@@ -172,6 +180,7 @@ export function useSimulatorTracking({ simulatorId, totalSteps, stepLabels = [] 
           action: "abandon",
           simulator_id: simulatorId,
           session_id: sessionIdRef.current,
+          session_key: sessionKeyRef.current,
           step: maxStepRef.current,
           step_label: stepLabels[maxStepRef.current - 1] || null,
         });

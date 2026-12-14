@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
-type Status = "loading" | "valid" | "invalid" | "expired" | "used" | "submitting" | "success";
+type Status = "loading" | "valid" | "invalid" | "expired" | "used" | "disabled" | "submitting" | "success";
 
 export default function ActivateAccount() {
   const [searchParams] = useSearchParams();
@@ -38,6 +38,7 @@ export default function ActivateAccount() {
         if (!res.ok) {
           if (data.error === "expired") setStatus("expired");
           else if (data.error === "already_used") setStatus("used");
+          else if (data.error === "invitations_disabled") setStatus("disabled");
           else setStatus("invalid");
           return;
         }
@@ -80,6 +81,10 @@ export default function ActivateAccount() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.error === "invitations_disabled") {
+          setStatus("disabled");
+          return;
+        }
         if (data.error === "user_exists") {
           toast({
             title: "Compte déjà existant",
@@ -121,6 +126,15 @@ export default function ActivateAccount() {
               <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
               <p className="font-medium">Ce lien d'activation est invalide.</p>
               <Button asChild variant="outline"><Link to="/connexion">Aller à la connexion</Link></Button>
+            </div>
+          )}
+
+          {status === "disabled" && (
+            <div className="text-center py-6 space-y-3">
+              <AlertCircle className="h-12 w-12 text-muted-foreground mx-auto" />
+              <p className="font-medium">Les créations d’espace membre sont actuellement désactivées.</p>
+              <p className="text-sm text-muted-foreground">Ce lien ne permet plus de créer un compte.</p>
+              <Button asChild variant="outline"><Link to="/">Retour à l’accueil</Link></Button>
             </div>
           )}
 

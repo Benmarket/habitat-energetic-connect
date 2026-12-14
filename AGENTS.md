@@ -12,7 +12,7 @@
 - Solar simulation references identify immutable engine snapshots; a separate hashed capability links contacts, while only super_admin RPCs read private reports, without recalculation. Server request headers supply visit metadata, and database triggers maintain one linked form submission per simulation and synchronize contact updates, so counts cannot duplicate or drift.
 - Admin simulation reports replay the public ResultsPanel using immutable snapshots only; PDFs capture its rendered sections and SVG charts, CSV uses fixed human-readable summary columns, and bulk exports retain one PDF per reference in a ZIP through the existing super-admin RPC.
 - Homepage metadata is resolved from public general settings by the Vite HTML transform and embedded as an immutable snapshot consumed by Helmet; fail publication on unreadable settings to prevent first-load drift and mark owned head tags for deduplication.
-- Permission catalog reads must expose only assigned permissions or super-admin access; simulator events remain service-written to prevent direct client injection.
+- Permission and role checks expose only the caller's own assignments unless the caller is super-admin; simulator tracking writes require the matching session capability and remain service-written to prevent direct injection or cross-session changes.
 - Media upload ownership uses Storage's server-assigned owner_id, not folder naming, to preserve existing review and shared editorial paths.
 - Public forum reads follow header_footer.memberMenuShowForum through an invoker helper so maintenance also applies to direct data reads.
 - Solar funnel stats come from a super_admin-only aggregate RPC returning counts only, so conversion analytics never expose visitor PII.

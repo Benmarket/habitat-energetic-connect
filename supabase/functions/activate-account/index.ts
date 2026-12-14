@@ -4,6 +4,7 @@
 // POST { token, password } → creates the user, marks token used, returns session
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { signupInvitationsEnabled } from '../_shared/security-policy.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,6 +28,25 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const admin = createClient(supabaseUrl, serviceKey)
+
+  // Disabling invitations applies to future emails and links already sent.
+  const { data: memberLinkSetting, error: settingError } = await admin
+    .from('site_settings')
+    .select('value')
+    .eq('key', 'member_link_settings')
+    .maybeSingle()
+  if (settingError) {
+    return new Response(JSON.stringify({ error: 'settings_unavailable' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
+  if (!signupInvitationsEnabled(memberLinkSetting?.value)) {
+    return new Response(JSON.stringify({ error: 'invitations_disabled' }), {
+      status: 403,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  }
 
   // ---- GET: validate token without consuming ----
   if (req.method === 'GET') {

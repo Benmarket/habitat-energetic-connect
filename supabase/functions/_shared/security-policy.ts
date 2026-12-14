@@ -18,3 +18,9 @@ export function matchesDispatchCredential(received: string, expected: string): b
   for (let i = 0; i < 64; i++) difference |= received.charCodeAt(i) ^ expected.charCodeAt(i);
   return difference === 0;
 }
+
+// Switching invitations off also closes links that were already emailed.
+export function signupInvitationsEnabled(settings: unknown): boolean {
+  if (!settings || typeof settings !== 'object') return true;
+  return (settings as { signup?: unknown }).signup !== false;
+}
