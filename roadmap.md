@@ -76,6 +76,11 @@
 - [x] Ajouter des illustrations, métadonnées, tableaux, FAQ unique et liens vers le simulateur et le popup solaire.
 - [x] Vérifier les deux brouillons enregistrés et leurs destinations.
 
+# Article solaire en Corse
+- [x] Enregistrer le brouillon sourcé avec tableau, image, FAQ unique et appel au simulateur.
+- [x] Reformuler les affirmations trop catégoriques pour distinguer faits datés, limites et hypothèses.
+- [x] Recontrôler le brouillon, ses métadonnées et sa FAQ sans le publier.
+
 # Alertes suivantes après audit
 - [x] Protéger le contenu intégral des guides tout en conservant le début et le flou sans compte, puis contrôler visiteurs et membres.
 - [x] Neutraliser les exports CSV, les données structurées publiques et les chemins du pré-rendu ; tester les protections.
