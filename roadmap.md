@@ -92,3 +92,7 @@
 - [x] Obtenir un contrôle de sécurité de base sans alerte et vérifier les parcours dans le navigateur.
 - [x] Corriger l’alerte critique des confirmations partenaires, restaurer leur enregistrement et tester les refus comme le parcours légitime.
 - [ ] Relancer l’analyse approfondie sur cette version enregistrée, traiter les autres alertes par petits groupes, puis publier seulement après leur examen ; conserver les articles en brouillon.
+
+# Bandeau formulaire de l'accueil
+- [x] Recentrer le bandeau du formulaire en tablette et en fenêtre réduite : code postal en bas, type de travaux moins large.
+- [ ] Rétablir la lecture des configurations de formulaire par un visiteur, sans quoi le bandeau n'enregistre aucune demande (en attente d'accord).

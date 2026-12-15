@@ -291,7 +291,7 @@ const HeroSection = () => {
                 
                 <form onSubmit={handleSubmit}>
                   {/* Responsive grid layout */}
-                  <div className="space-y-2 md:space-y-0 md:grid md:grid-cols-4 lg:flex lg:flex-nowrap lg:items-end md:gap-3 mb-3 md:mb-4">
+                  <div className="space-y-2 md:space-y-0 md:grid md:grid-cols-3 lg:flex lg:flex-nowrap lg:items-end md:gap-3 mb-3 md:mb-4">
                     {/* Nom complet - Full width on mobile, flex item on desktop */}
                     <div className="lg:flex-1 lg:min-w-[120px] md:col-span-1">
                       <Label htmlFor="fullName" className="text-white text-sm mb-1 block font-medium drop-shadow">
@@ -340,8 +340,8 @@ const HeroSection = () => {
                       </div>
                     </div>
 
-                    {/* Code postal - Visible on tablet, part of main flex on desktop */}
-                    <div className="md:col-span-1 hidden md:block lg:flex-1 lg:min-w-[90px] lg:max-w-[130px]">
+                    {/* Code postal - Inline on large screens, moved to the bottom row on tablet */}
+                    <div className="hidden lg:block lg:flex-1 lg:min-w-[90px] lg:max-w-[130px]">
                       <Label htmlFor="postalCode" className="text-white text-sm mb-1 block font-medium drop-shadow">
                         Code postal <span className="text-yellow-300">*</span>
                       </Label>
@@ -388,9 +388,9 @@ const HeroSection = () => {
                   </div>
 
                   {/* Code postal + Type de travaux + Button - Only visible on mobile and tablet */}
-                  <div className="grid grid-cols-2 gap-2 md:grid-cols-3 mb-3 md:mb-4 lg:hidden">
-                    {/* Code postal - Visible only on mobile */}
-                    <div className="md:hidden">
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-4 mb-3 md:mb-4 lg:hidden">
+                    {/* Code postal - Bottom row on mobile and tablet */}
+                    <div className="md:col-span-1">
                       <Label htmlFor="postalCode-mobile" className="text-white text-sm mb-1.5 block font-medium drop-shadow">
                         Code postal <span className="text-yellow-300">*</span>
                       </Label>
