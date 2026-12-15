@@ -109,8 +109,8 @@ const InstitutionalContextSection = () => {
           <div className="max-w-7xl mx-auto px-6 lg:px-12">
             <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
               {/* Left Column */}
-              <div className="flex flex-col">
-                <div className="max-w-lg lg:max-w-xl">
+              <div className="flex flex-col md:max-lg:items-center md:max-lg:text-center">
+                <div className="max-w-lg md:max-lg:max-w-2xl lg:max-w-xl">
                   <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] xl:text-5xl font-bold text-slate-800 leading-[1.15] mb-5">
                     Votre maison, un choix{" "}
                     <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-emerald-500 whitespace-nowrap">
@@ -128,7 +128,7 @@ const InstitutionalContextSection = () => {
 
                   {/* Illustration maison */}
                   <div className="mt-8 lg:mt-10">
-                    <div className="w-full max-w-sm lg:max-w-md rounded-xl overflow-hidden">
+                    <div className="w-full max-w-sm md:max-lg:max-w-md md:max-lg:mx-auto lg:max-w-md rounded-xl overflow-hidden">
                       <img
                         src={maisonPrimeGif}
                         alt="Maison avec panneaux solaires, éolienne et pompe à chaleur"
@@ -140,7 +140,7 @@ const InstitutionalContextSection = () => {
               </div>
 
               {/* Right Column - Steps */}
-              <div className="relative lg:pl-16">
+              <div className="relative w-full md:max-lg:max-w-2xl md:max-lg:mx-auto lg:pl-16">
                 {/* Vertical timeline line - Desktop only - positioned to the left */}
                 <div className="hidden lg:block absolute -left-2 top-8 bottom-32 w-0.5 bg-gradient-to-b from-slate-200 via-slate-300 to-slate-200 rounded-full">
                   <div
@@ -240,7 +240,7 @@ const InstitutionalContextSection = () => {
                   })}
 
                   {/* CTA Block */}
-                  <div className="mt-8 lg:mt-12 pt-6">
+                  <div className="mt-8 lg:mt-12 pt-6 md:max-lg:text-center">
                     <h3 className="text-2xl lg:text-3xl font-bold text-slate-800 leading-tight mb-6">
                       Et votre maison devient{" "}
                       <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500">
