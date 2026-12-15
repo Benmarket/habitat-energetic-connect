@@ -155,6 +155,20 @@
       "when": 1797268322440,
       "tag": "0021_lead_form_name_for_dispatch",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797350467141,
+      "tag": "0022_partner_confirmation_capability",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797350627736,
+      "tag": "0023_partner_form_identifier_lookup",
+      "breakpoints": true
     }
   ]
 }

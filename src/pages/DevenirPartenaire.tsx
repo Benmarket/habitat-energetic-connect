@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
+import { createFormConfirmationKey } from "@/lib/formConfirmationKey";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
@@ -96,12 +97,11 @@ const DevenirPartenaire = () => {
     }
     setSubmitting(true);
     try {
-      // Look up form_configurations id for partner-application
-      const { data: formCfg } = await supabase
-        .from("form_configurations_public")
-        .select("id")
-        .eq("form_identifier", PARTNER_FORM_IDENTIFIER)
-        .maybeSingle();
+      // This narrow lookup exposes only the partner form ID, never private configuration.
+      const { data: partnerFormId, error: formLookupError } = await supabase
+        .rpc("partner_application_form_id");
+      if (formLookupError) throw formLookupError;
+      if (!partnerFormId) throw new Error("Formulaire partenaire indisponible");
 
       const submissionPayload = {
         raison_sociale: data.companyName,
@@ -118,22 +118,21 @@ const DevenirPartenaire = () => {
         message: data.message,
       };
 
-      let submissionId: string | undefined;
-      if (formCfg?.id) {
-        const { data: sub, error: subErr } = await supabase
-          .from("form_submissions")
-          .insert({ form_id: formCfg.id, data: submissionPayload })
-          .select("id")
-          .single();
-        if (subErr) throw subErr;
-        submissionId = sub?.id;
-      }
+      const capability = await createFormConfirmationKey();
+      const { error: subErr } = await supabase
+        .from("form_submissions")
+        .insert({
+          form_id: partnerFormId,
+          data: submissionPayload,
+          confirmation_key_hash: capability.hash,
+        });
+      if (subErr) throw subErr;
 
-      // Confirmation email
+      // Confirmation email: the server reads the recipient and recap from this submission.
       const { sendFormConfirmationEmail } = await import("@/lib/sendFormConfirmationEmail");
       sendFormConfirmationEmail({
         formIdentifier: PARTNER_FORM_IDENTIFIER,
-        submissionId,
+        confirmationKey: capability.key,
         recipient: {
           email: data.email,
           firstName: data.firstName,

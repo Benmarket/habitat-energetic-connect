@@ -6,6 +6,10 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { accountEmailOrigin } from '../_shared/security-policy.ts'
+import {
+  buildPartnerConfirmationContent,
+  validPartnerConfirmationKey,
+} from '../_shared/partner-confirmation-security.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -16,6 +20,7 @@ const corsHeaders = {
 interface RequestBody {
   formIdentifier: string
   submissionId?: string
+  confirmationKey?: string
   recipient: {
     email: string
     firstName?: string
@@ -103,10 +108,13 @@ Deno.serve(async (req) => {
     })
   }
 
+  const isPartnerApplication = body?.formIdentifier === 'partner-application'
   if (!body || typeof body.formIdentifier !== 'string' || !body.formIdentifier ||
-      typeof body.recipient?.email !== 'string' ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.recipient.email) ||
-      body.recipient.email.length > 254) {
+      (!isPartnerApplication && (
+        typeof body.recipient?.email !== 'string' ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.recipient.email) ||
+        body.recipient.email.length > 254
+      ))) {
     return new Response(JSON.stringify({ error: 'Missing formIdentifier or recipient.email' }), {
       status: 400,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -139,6 +147,68 @@ Deno.serve(async (req) => {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
+  }
+
+  // Partner confirmations require the capability created with the submission.
+  // Neither the recipient nor the recap is accepted from the public request.
+  if (isPartnerApplication) {
+    if (!form || !validPartnerConfirmationKey(body.confirmationKey)) {
+      return new Response(JSON.stringify({ error: 'invalid_confirmation_request' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const confirmationKeyHash = await sha256Hex(body.confirmationKey)
+    const { data: submission, error: submissionErr } = await admin
+      .from('form_submissions')
+      .select('id, data')
+      .eq('form_id', form.id)
+      .eq('confirmation_key_hash', confirmationKeyHash)
+      .gte('submitted_at', new Date(Date.now() - 15 * 60 * 1000).toISOString())
+      .maybeSingle()
+
+    if (submissionErr) {
+      console.error('Partner submission lookup failed:', submissionErr)
+      return new Response(JSON.stringify({ error: 'Confirmation lookup failed' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const confirmation = buildPartnerConfirmationContent(
+      submission?.data,
+      form.name || 'votre candidature partenaire',
+    )
+    if (!submission || !confirmation) {
+      return new Response(JSON.stringify({ error: 'invalid_confirmation_request' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const { data: sendResult, error: sendErr } = await admin.functions.invoke(
+      'send-transactional-email',
+      {
+        body: {
+          templateName: 'partner-application-confirmation',
+          recipientEmail: confirmation.recipientEmail,
+          idempotencyKey: `partner-confirm-${submission.id}`,
+          templateData: confirmation.templateData,
+        },
+      },
+    )
+    if (sendErr) {
+      console.error('Partner send invoke failed:', sendErr)
+      return new Response(JSON.stringify({ error: 'Send failed' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    return new Response(
+      JSON.stringify({ success: true, templateName: 'partner-application-confirmation', sent: sendResult }),
+      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+    )
   }
 
   // 1.b) Global modular overrides (set in /admin/confirmation)
@@ -188,47 +258,6 @@ Deno.serve(async (req) => {
   }
 
   const isGuideDownload = formIdentifier === 'guide-download'
-  const isPartnerApplication = formIdentifier === 'partner-application'
-
-  // Partenaires : template dédié B2B, jamais de magic link espace membre
-  if (isPartnerApplication) {
-    // Public confirmations may echo submitted fields, never read a private
-    // submission by its ID. The existing requestSummary contains company,
-    // intervention zone and work types, preserving the applicant's recap.
-    const partnerTemplateData = {
-      firstName: recipient.firstName,
-      lastName: recipient.lastName,
-      email: recipient.email,
-      phone: recipient.phone,
-      formLabel: formLabel || form?.name || 'votre candidature partenaire',
-      requestSummary,
-    }
-
-    const idempotencyKey = `partner-confirm-${submissionId ?? recipient.email}`
-    const { data: sendResult, error: sendErr } = await admin.functions.invoke(
-      'send-transactional-email',
-      {
-        body: {
-          templateName: 'partner-application-confirmation',
-          recipientEmail: recipient.email,
-          idempotencyKey,
-          templateData: partnerTemplateData,
-        },
-      },
-    )
-    if (sendErr) {
-      console.error('Partner send invoke failed:', sendErr)
-      return new Response(JSON.stringify({ error: 'Send failed', detail: String(sendErr) }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
-    return new Response(
-      JSON.stringify({ success: true, templateName: 'partner-application-confirmation', sent: sendResult }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-    )
-  }
-
 
   // Newsletter CTA (green banner) — only for lead confirmation emails,
   // not guide-download nor partner-application.

@@ -90,4 +90,5 @@
 - [x] Vérifier les anciennes alertes contre le code actuel et corriger par petits groupes les parcours prospects, invitations, droits et outils internes.
 - [x] Tester chaque groupe avec des données fictives, sans modifier ni renvoyer les prospects existants.
 - [x] Obtenir un contrôle de sécurité de base sans alerte et vérifier les parcours dans le navigateur.
-- [ ] Relancer l’analyse approfondie sur cette version enregistrée, puis publier seulement après son examen ; conserver les deux articles en brouillon.
+- [x] Corriger l’alerte critique des confirmations partenaires, restaurer leur enregistrement et tester les refus comme le parcours légitime.
+- [ ] Relancer l’analyse approfondie sur cette version enregistrée, traiter les autres alertes par petits groupes, puis publier seulement après leur examen ; conserver les articles en brouillon.

@@ -3,6 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 export interface SendFormConfirmationParams {
   formIdentifier: string;
   submissionId?: string;
+  /** Raw capability matching the hash stored with a partner submission. */
+  confirmationKey?: string;
   recipient: {
     email: string;
     firstName?: string;

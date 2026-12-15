@@ -1148,6 +1148,7 @@ export type Database = {
       form_submissions: {
         Row: {
           attribution: Json | null
+          confirmation_key_hash: string | null
           consent: Json | null
           data: NonNullable<Json>
           form_id: string
@@ -1163,6 +1164,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           attribution?: Json | null
+          confirmation_key_hash?: string | null
           consent?: Json | null
           data: NonNullable<Json>
           form_id: string
@@ -1177,6 +1179,7 @@ export type Database = {
         }
         Update: {
           attribution?: Json | null
+          confirmation_key_hash?: string | null
           consent?: Json | null
           data?: NonNullable<Json>
           form_id?: string
@@ -3370,6 +3373,7 @@ export type Database = {
         Args: { p_form_id?: string }
         Returns: {
           attribution: Json | null
+          confirmation_key_hash: string | null
           consent: Json | null
           data: NonNullable<Json>
           form_id: string
@@ -3458,6 +3462,10 @@ export type Database = {
           source_queue: string
         }
         Returns: number
+      }
+      partner_application_form_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       phone_already_used: { Args: { _phone: string }; Returns: boolean }
       read_email_batch: {
