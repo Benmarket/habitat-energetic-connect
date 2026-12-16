@@ -25,3 +25,4 @@
 - Constrain every static output path to its build root, and keep email click redirects on the canonical site to prevent stored path traversal and phishing.
 - Newsletter subscriptions are double opt-in: clients insert only pending rows (RLS-enforced) and only server functions confirm via a single-use hashed token, preventing third-party sign-ups.
 - Lead dispatch sends the origin form name via the service-only lead_form_name function, using the same matching as the admin lead view, so n8n and the admin agree.
+- Public form configuration reads use an invoker view backed by an explicit read-only definer projection; keep source-table RLS admin-only so public forms work without exposing webhook settings.

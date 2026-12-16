@@ -169,6 +169,13 @@
       "when": 1797350627736,
       "tag": "0023_partner_form_identifier_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797416899143,
+      "tag": "0024_restore_public_form_configuration_projection",
+      "breakpoints": true
     }
   ]
 }

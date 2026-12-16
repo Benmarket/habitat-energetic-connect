@@ -1201,13 +1201,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "form_submissions_form_id_fkey"
-            columns: ["form_id"]
-            isOneToOne: false
-            referencedRelation: "form_configurations_public"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "form_submissions_solar_simulation_id_fkey"
             columns: ["solar_simulation_id"]
             isOneToOne: false
@@ -2181,13 +2174,6 @@ export type Database = {
             referencedRelation: "form_configurations"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "popups_form_id_fkey"
-            columns: ["form_id"]
-            isOneToOne: false
-            referencedRelation: "form_configurations_public"
-            referencedColumns: ["id"]
-          },
         ]
       }
       post_categories: {
@@ -3081,28 +3067,6 @@ export type Database = {
           updated_at: string | null
         }
         ComputedFields: never
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          fields_schema?: Json | null
-          form_identifier?: string | null
-          id?: string | null
-          include_signup_link?: boolean | null
-          name?: string | null
-          send_confirmation_email?: boolean | null
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          fields_schema?: Json | null
-          form_identifier?: string | null
-          id?: string | null
-          include_signup_link?: boolean | null
-          name?: string | null
-          send_confirmation_email?: boolean | null
-          updated_at?: string | null
-        }
         Relationships: []
       }
       forum_images_safe: {
@@ -3468,6 +3432,20 @@ export type Database = {
         Returns: string
       }
       phone_already_used: { Args: { _phone: string }; Returns: boolean }
+      public_form_configurations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          description: string
+          fields_schema: Json
+          form_identifier: string
+          id: string
+          include_signup_link: boolean
+          name: string
+          send_confirmation_email: boolean
+          updated_at: string
+        }[]
+      }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {

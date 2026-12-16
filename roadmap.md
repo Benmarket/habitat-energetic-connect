@@ -95,4 +95,5 @@
 
 # Bandeau formulaire de l'accueil
 - [x] Recentrer le bandeau du formulaire en tablette et en fenêtre réduite : code postal en bas, type de travaux moins large.
-- [ ] Rétablir la lecture des configurations de formulaire par un visiteur, sans quoi le bandeau n'enregistre aucune demande (en attente d'accord).
+- [x] Rétablir uniquement la projection publique des configurations sans ouvrir les réglages privés ni les prospects.
+- [x] Vérifier le bandeau sans connexion, l’enregistrement réel, la redirection et la confidentialité des autres accès.
