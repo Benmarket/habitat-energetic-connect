@@ -129,16 +129,25 @@ const HeroSection = () => {
       const submissionId = crypto.randomUUID();
       const { getAttribution } = await import("@/lib/attribution");
       const { getConsentPayload } = await import("@/lib/consent");
+      const attribution = getAttribution();
+      const consent = getConsentPayload();
       const { error } = await supabase.from("form_submissions").insert({
         id: submissionId,
         form_id: formConfig.id,
         data: validated,
-        attribution: getAttribution(),
-          consent: getConsentPayload(),
+        attribution,
+        consent,
       });
 
-
       if (error) throw error;
+
+      // Fiche prospect : c'est elle qui déclenche l'envoi automatique vers n8n.
+      // Créée après la demande pour que le nom du formulaire soit déjà connu à l'envoi.
+      const { heroFormLead } = await import("@/lib/homeFormLead");
+      const { error: leadError } = await supabase
+        .from("leads")
+        .insert(heroFormLead(validated as any, { attribution, consent }) as any);
+      if (leadError) console.error("Lead creation error:", leadError);
 
       // Fire-and-forget confirmation email (uses admin toggles)
       const nameParts = (validated.fullName || "").trim().split(" ");

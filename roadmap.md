@@ -97,3 +97,8 @@
 - [x] Recentrer le bandeau du formulaire en tablette et en fenêtre réduite : code postal en bas, type de travaux moins large.
 - [x] Rétablir uniquement la projection publique des configurations sans ouvrir les réglages privés ni les prospects.
 - [x] Vérifier le bandeau sans connexion, l’enregistrement réel, la redirection et la confidentialité des autres accès.
+
+# Transmission des demandes vers n8n
+- [x] Relier les deux formulaires de l'accueil (bandeau vert et éligibilité) à la création d'une fiche prospect, qui déclenche l'envoi n8n.
+- [ ] Reprendre les demandes de l'accueil reçues depuis le 16 décembre et non transmises : attend la décision de l'utilisateur.
+- [ ] Brancher les autres formulaires non reliés (popups, offres partenaires, guides) : liste remise, attend la décision de l'utilisateur.
