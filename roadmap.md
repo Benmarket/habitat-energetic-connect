@@ -100,5 +100,5 @@
 
 # Transmission des demandes vers n8n
 - [x] Relier les deux formulaires de l'accueil (bandeau vert et éligibilité) à la création d'une fiche prospect, qui déclenche l'envoi n8n.
-- [ ] Reprendre les demandes de l'accueil reçues depuis le 16 décembre et non transmises : attend la décision de l'utilisateur.
+- [x] Reprendre les six demandes de l'accueil validées par l'utilisateur, hors essai du 16 décembre à 10 h 25 : six fiches créées sans modifier les demandes originales et six réponses n8n 200 contrôlées.
 - [ ] Brancher les autres formulaires non reliés (popups, offres partenaires, guides) : liste remise, attend la décision de l'utilisateur.
